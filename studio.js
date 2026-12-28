@@ -34,7 +34,7 @@ function stats(){
  let days=Array.from({length:7},(_,i)=>totalDay(i-6)),max=Math.max(1,...days),streak=0
  for(let i=totalDay(0)?0:-1;totalDay(i);i--)streak++
  const results=state.results||{},weak=Object.entries(results).filter(([k,v])=>v[1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1])
- studio.innerHTML=`<article><section><h2>學習中心</h2><div class=row><button class=on onclick="weeklyReport()">每週學習報告</button><button onclick="assess()">程度測驗</button></div><p>連續 ${streak} 天　近七天 ${days.reduce((a,b)=>a+b)} 次練習</p>
+ studio.innerHTML=`<article><section><h2>學習中心</h2><button onclick="Ultimate.start(8)">成長儀表板</button> <button onclick="Ultimate.retry()">個人錯題庫</button><div class=row><button class=on onclick="weeklyReport()">每週學習報告</button><button onclick="assess()">程度測驗</button></div><p>連續 ${streak} 天　近七天 ${days.reduce((a,b)=>a+b)} 次練習</p>
  <div class=bars>${days.map((x,i)=>'<div>'+x+'<i style="height:'+Math.max(3,80*x/max)+'px"></i>'+dayKey(i-6).split('-').pop()+'日</div>').join('')}</div>
  <h3>累計表現</h3>FSRS 已排程 ${Object.keys(cards).length} 字 · 到期 ${data.filter((_,i)=>due(i)).length} 字<br>單字測驗　${state.ok} / ${state.total}
  ${weak.map(([k,v])=>'<br>'+labels[k]+'　'+v[0]+' / '+v[1]+'（'+Math.round(v[0]*100/v[1])+'%）').join('')}
@@ -62,7 +62,8 @@ function drill(type,i=pick(),courseDay=0){
  e.target.disabled=input.disabled=true
  if(!right&&!state.wrong.includes(i))state.wrong.push(i)
  if(courseDay)complete(courseDay,"dict")
- score(k,right)
+ Ultimate.mistake(type?'聽寫':'拼字',x[type?7:4],target,right)
+ Ultimate.mark(3);score(k,right)
  let tokens=ans.split(' ')
  $('#feedback').innerHTML='<div class=answer><b>'+(right?'答對了！':'已加入錯題，請核對標示處')+'</b><p class=en>'+target.split(/\s+/).map((w,j)=>right||normalize(w)===tokens[j]?w:'<mark>'+w+'</mark>').join(' ')+'</p>'+x[type?7:4]+'</div><button onclick="drill(2,'+i+')">用這句跟讀</button>'+(courseDay?' <button class=on onclick="oralDay('+courseDay+')">口說任務 →</button>':'')
  }

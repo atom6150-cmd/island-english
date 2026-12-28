@@ -13,7 +13,7 @@ const IslandMerge=(()=>{
  function merge(base,local,remote){
   if(!remote)return clone(local)
   const first=!base
-  const initial=local.total||Object.keys(local.days||{}).length||local.star?.length||local.wrong?.length||Object.keys(local.cards||{}).length||local.year?.result!=null
+  const initial=Object.keys(local.year?.ultimate||{}).length||local.total||Object.keys(local.days||{}).length||local.star?.length||local.wrong?.length||Object.keys(local.cards||{}).length||local.year?.result!=null
   if(first&&!initial)return clone(remote)
   if(first&&equal(local,remote))return clone(remote)
   function combine(b,l,r,path){
@@ -23,6 +23,8 @@ const IslandMerge=(()=>{
     const ls=new Set(l),rs=new Set(r),old=new Set(b||[])
     return union(r,l).filter(v=>!old.has(v)||ls.has(v)&&rs.has(v))
    }
+   if(/^year[.]ultimate[.]errors[.]\d+$/.test(path))return l.t>r.t?l:r
+   if(path.startsWith('year.ultimate.exams.'))return Math.max(l,r)
    if(path==='year.start')return Math.min(l,r)
    if(path==='studied'){
     if(l.day===r.day)return {day:l.day,words:union(r.words,l.words).slice(-100)}

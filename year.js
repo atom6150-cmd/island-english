@@ -21,7 +21,7 @@ const placement=[
 function ordinal(d=new Date()){return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000}
 function initYear(){
  const y=state.year??={start:ordinal(),band:Math.max(0,'ABC'.indexOf(level.value[0]||'A')),logs:{},plans:{},tests:{},auto:true}
- Object.assign(labels,{grammar:'文法',story:'情境閱讀',weekly:'週考',course:'每日單字',oral:'口說任務'})
+ Object.assign(labels,{speech:'口說吻合',tech:'工程英文',mock:'模考',retention:'記憶保留',grammar:'文法',story:'情境閱讀',weekly:'週考',course:'每日單字',oral:'口說任務'})
  save();return y
 }
 let year,selectedDay=0
@@ -80,7 +80,7 @@ function assess(){
  year.band=n<8?0:n<15?1:2;year.result=n;year.auto=true
  
  for(const entry of Object.values(year.plans))if(!Object.keys(entry.done).length)entry.b=year.band
- delete year.attempt;save()
+ Ultimate.level(year.band);delete year.attempt;save()
  stage('程度測驗結果',`<h2>${n} / 18 · ${bands[year.band]}</h2><p>已設定課程起點。已開始的課保留原教材，下一堂新課採用新程度。這是文法與語彙估計，並非正式 CEFR 檢定。</p><button class=on onclick="home()">開始課程</button><h3>錯題講解</h3>${placement.map((x,i)=>attempt[i]?'<div class=box>'+x[0]+'<br>你選了 '+x[attempt[i]+1]+'，正解為 <b>'+x[1]+'</b><br>'+x[4]+'</div>':'').join('')||'全部答對。'}`);return
  }
  const item=placement[j]
@@ -104,7 +104,7 @@ function home(){
  const count=units.filter(z=>done[z[0]]).length
  const dueN=choices().filter(due).length
  studio.innerHTML=`<article class=lead><svg viewBox="0 0 250 190" aria-hidden=true><circle cx="165" cy="60" r="38" fill="#ffcc72"/><path fill="#82bd9d" d="M0 190L111 62L177 130L250 57V190"/><path fill="#43927f" d="M12 190L145 106L210 142L250 112V190"/><path fill="#236e61" d="M35 190Q119 148 250 170V190"/></svg><small>DAY ${String(d).padStart(3,'0')} / 365</small><h2>${x.title}</h2><p>${x.group} · ${bands[p.b]}<br>已完成 ${count} / ${units.length} 項</p><button id=resume onclick="${next?next[3]:'weeklyReport()'}">${next?'開始'+next[1]:'查看週報'} →</button></article>
- <div class=row><button id=assess onclick="assess()">${year.attempt?'繼續測驗':year.result==null?'測英文程度':'程度 '+year.result+'/18 · 重測'}</button><button class=push onclick="weeklyReport()">每週報告</button></div>
+ ${d===today()?Ultimate.plan():''}<div class=row><button id=assess onclick="assess()">${year.attempt?'繼續測驗':year.result==null?'測英文程度':'程度 '+year.result+'/18 · 重測'}</button><button class=push onclick="weeklyReport()">每週報告</button></div>
  <div class=chooser><button ${d===1?'disabled':''} onclick="goDay(${d-1})">‹</button><select aria-label="選擇課程日" id=daypick>${Array.from({length:365},(_,j)=>'<option value="'+(j+1)+'">第 '+(j+1)+' 天 · '+scene(j+1).title+(j+1===today()?'（今天）':'')+'</option>').join('')}</select><button ${d===365?'disabled':''} onclick="goDay(${d+1})">›</button><button onclick="goDay(today())">今天</button></div>
  <details><summary>個人化設定 · ${year.auto?'自動調整':bands[year.band]}</summary><p>從首次使用 V3.0 起每天一課。可以補課或預習。前七天累積 12 題後，正確率達 85% 升一級，低於 55% 降一級。以測驗或自選程度為基準，上下最多一級。</p><select id=band aria-label="課程程度"><option value="-1">自動調整</option>${bands.map((b,i)=>'<option value="'+i+'">'+b+'</option>').join('')}</select><small>已開始的課不會換字。單字庫的篩選獨立設定。</small></details>
  <h3>第 ${week} 週 · 每日課表</h3>${w?'<p><small>近七天建議加強 '+labels[w]+'，已優先安排相關練習。</small></p>':''}
@@ -117,7 +117,7 @@ function home(){
 function vocabLesson(d){
  const ids=pack(d)[0]
  stage('第 '+d+' 天 · 今日四字',ids.map(i=>`<div class=box><span class=chip>${data[i][1]}</span><h2>${data[i][0]}</h2>${data[i][4]}<p>${data[i][6]}</p><small>${data[i][7]}</small><br><button onclick="listen('us',this,${i})">▶ 單字</button> <button onclick="listen('ex',this,${i})">▶ 例句</button> <button onclick="tutor(-1,${i})">造句</button><output></output></div>`).join('')+'<button class=on id=learned>學完四字，練文法 →</button>')
- $('#learned').onclick=()=>{complete(d,'course');state.studied={day:dayKey(),words:[...new Set([...(state.studied?.day===dayKey()?state.studied.words:[]),...ids.map(i=>data[i][0])])]};credit('course');grammarDay(d)}
+ $('#learned').onclick=()=>{if(d===today())Ultimate.mark(1);complete(d,'course');state.studied={day:dayKey(),words:[...new Set([...(state.studied?.day===dayKey()?state.studied.words:[]),...ids.map(i=>data[i][0])])]};credit('course');grammarDay(d)}
 }
 function grammarDay(d){
  const [[i],pos,word,g]=pack(d),x=data[i],line=x[11],hint=word[0]+'＿'.repeat(word.length-1)
@@ -125,7 +125,7 @@ function grammarDay(d){
  $('#checkGap').onclick=e=>{
  const v=$('#gap').value.trim();if(!v)return $('#gap').focus()
  const ok=v.toLowerCase()===word.toLowerCase();e.target.disabled=$('#gap').disabled=true
- complete(d,'grammar');tally('grammar',ok);credit('grammar')
+ Ultimate.mistake('文法',line.slice(0,pos)+' ___ '+line.slice(pos+word.length),word,ok,concepts[g][1]);complete(d,'grammar');tally('grammar',ok);credit('grammar')
  $('#response').innerHTML='<div class=answer><b>'+(ok?'正確':'原文用字')+' · '+word+'</b><p>'+line+'</p>'+concepts[g][1]+'</div><button onclick="storyDay('+d+')">下一步 · 閱讀 →</button>'
  }
 }
@@ -133,7 +133,7 @@ function storyDay(d){
  const x=scene(d)
  stage('閱讀 · '+x.title,`<p class=en>${x.passage}</p><h3>What is the main topic?</h3><div class=tasks id=headings></div><div id=second hidden><h3>${x.ask}</h3><div class=tasks id=options></div><div id=response role=status></div></div>`)
  answersEl(x.headings,ok=>{tally('story',ok);credit('story');$('#second').hidden=false;$('#second').scrollIntoView({block:'nearest'})},'#headings')
- answersEl(x.answers,ok=>{complete(d,'story');tally('story',ok);credit('story');$('#response').innerHTML='<p class=answer>'+(ok?'正確！':'答案是 ')+x.answers[0]+'</p><button onclick="practiceDay('+d+')">下一步 · 聽力 →</button>'})
+ answersEl(x.answers,ok=>{if(d===today())Ultimate.mark(2);complete(d,'story');tally('story',ok);credit('story');$('#response').innerHTML='<p class=answer>'+(ok?'正確！':'答案是 ')+x.answers[0]+'</p><button onclick="practiceDay('+d+')">下一步 · 聽力 →</button>'})
 }
 function drillType(b){const w=weakest();return w==='dict'?1:w==='spell'?0:b===0?0:1}
 function practiceDay(d){

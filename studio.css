@@ -29,3 +29,11 @@ html{scroll-padding-top:74px}#studio #ideas button{font-size:13px;padding:7px 10
 #studio .lead button{color:#163f39} .chooser select{padding:8px 2px;font-size:15px}
 
 #syncPanel{margin:0 0 14px;background:#e6f0e8;border-radius:14px;font-size:14px}#syncPanel summary{padding:10px 14px;color:#135b50;font-weight:600}.syncBody{padding:5px 16px 16px;overflow-wrap:anywhere}.syncBody input{width:100%;font-size:16px}.syncBody strong{font-size:14px}.syncBody li{margin:8px 0}.syncBody ol{padding-left:20px}.syncBody button{margin:5px 0}.syncBody a{text-decoration:underline}#syncMsg{white-space:pre-wrap}#syncPanel[data-error=yes]{background:#fff1d9}
+.ugrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.ugrid button{border-radius:14px;background:#e9f4eb;color:#155348;font-weight:650;padding:10px 2px}
+.ult section>small{color:#147962;font-weight:700;letter-spacing:1.6px}
+.ult h2{margin:6px 0}.ult .row button{flex:1;padding:7px 2px}
+.ult section>button{width:100%;font-weight:700}.ult details{margin:12px 0}
+.chart{width:100%;max-width:400px;display:block;margin:auto;fill:#175c50;text-anchor:middle;font-size:12px}
+.chart polygon,.chart line{stroke:#a2cbbd;fill:none}.chart polygon:last-of-type{stroke:#086552;fill:#44ad8d55;stroke-width:2}
+#studio select,#studio audio{max-width:100%}#studio section{overflow-wrap:anywhere}

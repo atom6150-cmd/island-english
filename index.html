@@ -9,7 +9,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}button{min-height:44px;touch-act
 .voice{display:block;margin:6px 0;text-align:left;width:100%;font-size:15px;padding:9px}
 .voice[aria-pressed=true]{background:#126656;color:white}
 @media(max-width:620px){.hero{display:block;padding:14px}.art{width:100%;height:180px}h1{margin:4px 0}.voice{margin:4px 0}}
-#review{width:100%;margin:12px 0}#grades{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:20px}#grades button{padding:8px 1px}#grades small{font-size:12px}#grades button:first-child{color:#994323}#grades button:last-child{background:#daf3e4}.box button{margin-top:10px}#enroll{margin:14px 0;width:100%}</style>
+#review{width:100%;margin:12px 0}#grades{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:20px}#grades button{padding:8px 1px}#grades small{font-size:12px}#grades button:first-child{color:#994323}#grades button:last-child{background:#daf3e4}.box button{margin-top:10px}#enroll{margin:14px 0;width:100%}output{display:block;font-size:14px;color:#126656;margin-top:6px}.box button{padding:9px 10px;font-size:14px}.box button[aria-pressed=true]{background:#126656;color:white}</style>
 <header><strong>◒ 字嶼 <small>英文練習室</small></strong><button id=install>安裝到手機</button><nav id=tabs></nav></header><div id=daily class=row></div><small id=offline>連線使用中</small><small>　左右滑動切換單字卡</small>
 <div class=row><select aria-label=程度 id=level><option value="">全部程度</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select><input id=query placeholder="搜尋英文或中文" aria-label=搜尋><small id=count></small></div>
 <button id=review onclick="switchTo(4)"></button><main></main><footer>插圖、英美錄音及詞庫來自 <a href="https://github.com/designfuchen/word-atlas">designfuchen · Word Atlas</a> ｜ <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ｜ 詞庫節選並轉為繁體中文<br>插圖與錄音需連網首次載入，例句優先播放原音，無法播放時使用裝置朗讀 · <a href="FSRS-LICENSE.txt">ts-fsrs</a><div id=status></div></footer>
@@ -91,36 +91,56 @@ if(navigator.serviceWorker && !navigator.serviceWorker.controller)navigator.serv
 const img=$('.art')
 if(img && navigator.serviceWorker.controller)fetch(img.src,{referrerPolicy:'no-referrer'}).catch(()=>{})
 })
+let active,utterance,timer
+function report(b,text){
+ const box=b?.closest('.box')?.querySelector('output')||$('#msg')
+ if(box)box.textContent=text
+}
 function stopAudio(){
-serial++
-if(player){player.pause();player=null}
-if(window.speechSynthesis)speechSynthesis.cancel()
-document.querySelectorAll('.voice,.sentence').forEach(b=>b.setAttribute('aria-pressed','false'))
-if($('#msg'))$('#msg').textContent=''
+ serial++
+ clearTimeout(timer)
+ if(player){player.onplaying=player.onerror=player.onended=null;player.pause();player.removeAttribute('src');player.load();player=null}
+ if(utterance){speechSynthesis.cancel();utterance=null}
+ if(active){active.setAttribute('aria-pressed','false');report(active,'');active=null}
 }
-async function listen(accent,button){
-stopAudio()
-let token=serial,id=encodeURIComponent(data[list[idx]][9])
-button.setAttribute('aria-pressed','true')
-$('#msg').textContent='載入錄音中…'
-let url
-try{
-let res=await fetch(base+'audio/'+accent+'/'+id+'.mp3',{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
-if(!res.ok)throw Error()
-let blob=await res.blob()
-if(token!==serial)return
-url=URL.createObjectURL(blob)
-let a=player=new Audio(url)
-a.onended=()=>{if(token===serial)stopAudio()}
-await a.play()
-if(token===serial)$('#msg').textContent='Word Atlas 原音'
-}catch{
-if(token===serial){say(accent==='ex'?6:accent==='ex2'?11:0,accent==='uk'?'en-GB':'en-US');$('#msg').textContent='原音無法播放，改用裝置朗讀'}
-}finally{if(url)URL.revokeObjectURL(url)}
+function startAudio(b){
+ stopAudio();active=b;b.setAttribute('aria-pressed','true');report(b,'正在載入…');return serial
+}
+function listen(accent,b){
+ if(active===b){stopAudio();return}
+ const token=startAudio(b),a=player=new Audio()
+ const k=accent==='ex'?6:accent==='ex2'?11:0
+ function fallback(){
+ if(token!==serial)return
+ say(k,accent==='uk'?'en-GB':'en-US',b,true)
+ }
+ a.crossOrigin='anonymous'
+ a.src=base+'audio/'+accent+'/'+encodeURIComponent(data[list[idx]][9])+'.mp3'
+ a.onplaying=()=>{if(token===serial){clearTimeout(timer);report(b,'原音播放中 · 再點可停止')}}
+ a.onended=()=>{if(token===serial)stopAudio()}
+ a.onerror=fallback
+ timer=setTimeout(fallback,9000)
+ try{a.play()?.catch(fallback)}catch{fallback()}
+}
+function say(k,lang,b,backup=false){
+ if(!backup&&active===b){stopAudio();return}
+ const token=startAudio(b)
+ function failed(){
+ if(token!==serial)return
+ stopAudio();report(b,'無法朗讀，請確認裝置有英文語音，或連網重試原音。')
+ }
+ try{
+ const u=utterance=new SpeechSynthesisUtterance(data[list[idx]][k])
+ u.lang=lang;u.rate=.9
+ report(b,backup?'原音未載入，嘗試裝置朗讀…':'準備朗讀…')
+ u.onstart=()=>{if(token===serial){clearTimeout(timer);report(b,'裝置朗讀中 · 再點可停止')}}
+ u.onend=()=>{if(token===serial)stopAudio()}
+ u.onerror=failed
+ timer=setTimeout(failed,6000)
+ speechSynthesis.resume();speechSynthesis.speak(u)
+ }catch{failed()}
 }
 
-
-function say(k,lang='en-US'){stopAudio();try{let u=new SpeechSynthesisUtterance(data[list[idx]][k]);u.lang=lang;u.rate=.9;u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))alert('請確認裝置已安裝英文語音。')};speechSynthesis.speak(u)}catch{alert('此瀏覽器不支援朗讀。')}}
 function render(){stopAudio();daily();
 answered=false
 $('#tabs').innerHTML=['單字卡','小測驗','收藏 '+state.star.length,'錯題 '+state.wrong.length].map((s,j)=>'<button class="'+(mode===j?'on':'')+'" onclick="switchTo('+j+')">'+s+'</button>').join('')
@@ -129,7 +149,11 @@ if(mode===4&&!list.length&&pool.length)return summary()
 if(!list.length){main.innerHTML='<article><section>'+(q.value||level.value?'沒有符合條件的單字，請調整程度或搜尋內容。':mode===2?'還沒有收藏。點選單字卡的 ☆ 即可收藏。':'目前沒有錯題。答錯的單字會出現在這裡。')+'</section></article>';return}
 let i=list[idx],[w,l,ipa,pos,zh,en,ex,tr,col]=data[i],test=mode===4||mode===1||mode===3
 main.innerHTML=`<article><div class=hero>${test?'':'<img class="art" alt="單字插圖" referrerpolicy="no-referrer" crossorigin="anonymous" onerror="this.hidden=true" src="'+base+'img/'+encodeURIComponent(data[i][9])+'.webp">'}<div class=info><b>${l}　·　${pos}</b><h1>${w}</h1><button class=voice onclick="listen('uk',this)">▶ 英式　${data[i][10]}</button><button class=voice onclick="listen('us',this)">▶ 美式　${ipa}</button><small id=msg role=status></small></div></div><section id=body></section></article><div class=row id=actions></div>`
-let detail=`<h2>${zh}</h2>${en}<div class=box>${ex}<br><small>${tr}</small><br><button class=sentence onclick="listen('ex',this)">▶ 例句一原音</button></div><div class=box>${data[i][11]}<br><small>${data[i][12]}</small><br><button class=sentence onclick="${data[i][13]?"listen('ex2',this)":"say(11)"}">▶ 例句二${data[i][13]?'原音':'裝置朗讀'}</button></div><details><summary>常用搭配</summary>${col.join('<br>')}</details>`
+function example(k,n,dir,recorded){
+ const original=recorded?'<button class="sentence" onclick="listen(\''+dir+'\',this)">▶ 例句'+n+'原音</button>':''
+ return '<div class=box>'+data[i][k]+'<br><small>'+data[i][k+1]+'</small><br>'+original+' <button class=tts onclick="say('+k+',\'en-US\',this)">▶ 裝置朗讀</button><output aria-live=polite></output></div>'
+}
+let detail=`<h2>${zh}</h2>${en}${example(6,'一','ex',true)}${example(11,'二','ex2',data[i][13])}<details><summary>常用搭配</summary>${col.join('<br>')}</details>`
 if(mode===4)return recall(i,detail)
 if(!test){$('#body').innerHTML=(card(i)&&!due(i)?'<p>下次複習　'+when(card(i))+'</p>':'<button id=enroll onclick="begin('+i+')">'+(card(i)?'立即複習':'加入智慧複習並評分')+'</button>')+detail;$('#actions').innerHTML=`<button onclick="step(-1)">← 上一個</button><small>${idx+1} / ${list.length}</small><button class=push onclick="star()">${state.star.includes(i)?'★ 已收藏':'☆ 收藏'}</button><button class=on onclick="step(1)">下一個 →</button>`;return}
 let opts=new Set([zh])

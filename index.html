@@ -1,4 +1,4 @@
-<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel=manifest href="manifest.webmanifest"><link rel=apple-touch-icon href="180.png"><meta name=theme-color content="#126656"><title>字嶼 · 英文練習室</title>
+<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=referrer content=no-referrer><meta name=viewport content="width=device-width,initial-scale=1"><link rel=manifest href="manifest.webmanifest"><link rel=apple-touch-icon href="180.png"><meta name=theme-color content="#126656"><title>字嶼 · 英文練習室</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:930px;padding:0 20px;background:#f6f5ee;color:#183e39;font:16px/1.6 system-ui,sans-serif}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:24px 0;border-bottom:1px solid #d9ded4;justify-content:space-between}strong{font-size:23px}small,footer{color:#59756d;font-size:14px}button,select,input{font:inherit;color:inherit;background:white;border:1px solid #cedbd3;padding:9px 16px;border-radius:12px;cursor:pointer}button:hover{border-color:#148672;background:#e5f4eb}button.on,.on:hover{background:#126656;color:white;border-color:#126656}nav button{background:none;border-color:transparent}input{flex:1;min-width:130px;cursor:text}.row{margin:22px 0}.push{margin-left:auto}article{background:white;border-radius:24px;overflow:hidden;box-shadow:0 10px 32px #24473a0d;border:1px solid #dce3d9}.hero{background:#dcefe6;position:relative;isolation:isolate;padding:32px}.hero svg{position:absolute;right:0;bottom:0;width:42%;z-index:-1}h1{font: bold clamp(36px,6vw,62px) Georgia;margin:12px 0;overflow-wrap:anywhere}b{color:#116655}section{padding:26px 32px}h2{margin:0 0 6px}p{margin:6px 0 18px}.box{padding:16px 20px;border-left:4px solid #e6ad47;background:#faf7ee;border-radius:6px;margin:20px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid button{text-align:left;min-height:68px}button.bad{background:#ffe3db;color:#932e18}button.good{background:#c9efda;color:#145f42}footer{text-align:center;margin:30px auto}a{color:inherit}progress{accent-color:#137565;width:90px}summary{cursor:pointer}button:disabled{cursor:default}@media(max-width:620px){section,.hero{padding:21px}.hero svg{opacity:.45}.grid{grid-template-columns:1fr}button,select{padding:8px 10px}nav{gap:2px}header{padding:14px 0}.row{margin:14px 0}}
 
@@ -10,20 +10,15 @@ body{padding-bottom:env(safe-area-inset-bottom)}button{min-height:44px;touch-act
 .voice[aria-pressed=true]{background:#126656;color:white}
 @media(max-width:620px){.hero{display:block;padding:14px}.art{width:100%;height:180px}h1{margin:4px 0}.voice{margin:4px 0}}
 #review{width:100%;margin:12px 0}#grades{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:20px}#grades button{padding:8px 1px}#grades small{font-size:12px}#grades button:first-child{color:#994323}#grades button:last-child{background:#daf3e4}.box button{margin-top:10px}#enroll{margin:14px 0;width:100%}output{display:block;font-size:14px;color:#126656;margin-top:6px}.box button{padding:9px 10px;font-size:14px}.box button[aria-pressed=true]{background:#126656;color:white}</style><link rel=stylesheet href="studio.css">
-<header><strong>◒ 字嶼 <small>英文練習室 · 3.1</small></strong><button id=install>安裝到手機</button></header><nav id=menu></nav><div id=daily class=row></div><small id=offline>連線使用中</small><details id="syncPanel"><summary id="syncLabel">裝置同步 · 未連線</summary>
+<header><strong>◒ 字嶼 <small>英文練習室 · 3.2</small></strong><button id=install>安裝到手機</button></header><nav id=menu></nav><div id=daily class=row></div><small id=offline>連線使用中</small><details id="syncPanel"><summary id="syncLabel">裝置同步 · 未連線</summary>
 <div class="syncBody">
 <b>手機與電腦同步</b>
 <p id="syncMsg" role="status">目前只儲存在本機。</p>
 <div id="setupSync">
-<p>限倉庫擁有者使用。在每台裝置各設定一次，請只在自己的裝置上操作。</p>
-<ol><li><a target="_blank" rel="noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=Island-English-Sync&amp;target_name=atom6150-cmd&amp;contents=write">建立 GitHub 細粒度權杖 ↗</a>，為每台裝置取不同名稱。</li>
-<li>選 Only select repositories，只勾選 <strong>island-english-progress</strong>。</li>
-<li>確認 Contents 為 Read and write，其他只保留必要的 Metadata。產生後貼在下方。</li></ol>
-<input id="syncSecret" type="password" aria-label="裝置同步權杖" placeholder="github_pat_…" autocorrect="off" autocapitalize="off" autocomplete="off" spellcheck="false">
-<p><small>權杖僅保存在此瀏覽器。連線後會將學習紀錄同步到上述私人倉庫。錄音、對話和家教網址不會上傳。勿將權杖貼到聊天或公開倉庫。</small></p>
-<button class="on" id="pair">連線並同步</button></div>
-<div id="connected" hidden><button class="on" id="forceSync">立即同步</button> <button id="unlink">中斷連線</button>
-<p><small>中斷後會移除本機權杖，保留學習紀錄。要撤銷授權，請到 <a target="_blank" rel="noreferrer" href="https://github.com/settings/personal-access-tokens">GitHub 權杖設定</a>。</small></p></div>
+<button class=on id=pair>使用 GitHub 登入</button>
+<p>請用 atom6150-cmd 登入。授權後，這台裝置會自動合併私人倉庫中的學習紀錄。錄音、對話與家教連結不會上傳。</p></div>
+<div id="connected" hidden><button class=on id=forceSync>立即同步</button> <button id=reauth>重新登入 GitHub</button> <button id=unlink>登出此裝置</button>
+<p><small>登出不會刪除進度。若要撤銷整個應用程式的授權，請到 <a target=_blank rel=noreferrer href="https://github.com/settings/apps/authorizations">GitHub 授權管理</a>。</small></p></div>
 <button id="backupProgress">下載本機進度備份</button> <button hidden id="priorBackup">下載首次同步前備份</button>
 </div></details>
 <div id=studio></div><div id=vocab><nav id=tabs></nav><small>左右滑動切換單字卡</small>

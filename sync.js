@@ -61,13 +61,14 @@ const IslandMerge=(()=>{
  const root='https://api.github.com/repos/atom6150-cmd/island-english-progress'
  const file=root+'/contents/progress-v1.json'
  let db,keyInfo,busy=false,dirty=false,timer,ready=false,last=0
- const label=$('#syncLabel'),message=$('#syncMsg'),secret=$('#syncSecret')
+ const label=$('#syncLabel'),message=$('#syncMsg')
  const enc=new TextEncoder(),dec=new TextDecoder()
  const now=()=>new Date().toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
  function show(title,detail,err=false){
   label.textContent='裝置同步 · '+title
   message.textContent=detail
   $('#syncPanel').dataset.error=err?'yes':'no'
+  $('#reauth').textContent=keyInfo?.version===2?'重新登入 GitHub':'改用 GitHub 登入'
   $('#connected').hidden=!keyInfo;$('#setupSync').hidden=!!keyInfo
  }
  function store(k,v){
@@ -93,14 +94,14 @@ const IslandMerge=(()=>{
  async function api(url,token,body){
   const response=await fetch(url,{method:body?'PUT':'GET',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(20000)})
   if(!response.ok){
-   const err=Error(({401:'權杖失效，請中斷後重新連線。',403:'請檢查 Contents 讀寫權限或稍後重試。',404:'找不到私人倉庫，請確認授權範圍。',409:'另一台裝置剛更新了進度。',422:'無法寫入進度，請稍後重試。'})[response.status]||'GitHub 暫時無法使用。')
+   const err=Error(({401:'登入已失效，請按「重新登入 GitHub」。',403:'請確認 GitHub App 已安裝到私人進度倉庫，或稍後重試。',404:'找不到私人倉庫，請確認授權範圍。',409:'另一台裝置剛更新了進度。',422:'無法寫入進度，請稍後重試。'})[response.status]||'GitHub 暫時無法使用。')
    err.code=response.status;throw err
   }
   return response.json()
  }
  async function verify(token){
   const repo=await api(root,token)
-  if(repo.private!==true||repo.full_name.toLowerCase()!=='atom6150-cmd/island-english-progress')throw Error('倉庫不是指定的私人倉庫，已停止同步。')
+  if(repo.id!==1514779282||repo.private!==true||repo.full_name.toLowerCase()!=='atom6150-cmd/island-english-progress')throw Error('倉庫不是指定的私人倉庫，已停止同步。')
  }
  function b64(bytes){
   let out=''
@@ -169,7 +170,7 @@ const IslandMerge=(()=>{
   for(const id of ['unlink','forceSync'])$('#'+id).disabled=true
   try{
    show('同步中…','正在核對私人倉庫與裝置進度。')
-   const token=dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:keyInfo.iv},keyInfo.key,keyInfo.ciphertext))
+   const token=await access()
    await verify(token)
    let checkpoint=await store('checkpoint')||{id:crypto.randomUUID()}
    for(let attempt=0;attempt<4;attempt++){
@@ -217,24 +218,72 @@ const IslandMerge=(()=>{
  }
  window.queueIslandSync=queue
  $('#forceSync').onclick=run
- $('#pair').onclick=async()=>{
-  if(!ready){show('未連線','請稍候再試，並確認瀏覽器允許儲存網站資料。',true);return}
-  const token=secret.value.trim();secret.value=''
-  if(!/^github_pat_[A-Za-z0-9_]{20,}$/.test(token)){show('未連線','請使用 GitHub 細粒度權杖。',true);return}
-  $('#pair').disabled=true
+ const loginConfig={"endpoint": "https://island-english-login-282172352.atom6150-cmd.workers.dev", "id": "Iv23liw2EzeaRJqYrNwz", "callback": "https://atom6150-cmd.github.io/island-english/"}
+ const authURL=new URL(location.href)
+ const authCode=authURL.searchParams.get('code'),authState=authURL.searchParams.get('state')
+ if(authCode||authURL.searchParams.has('error'))history.replaceState(null,'',location.pathname)
+ const web64=bytes=>b64(bytes).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
+ const random=()=>web64(crypto.getRandomValues(new Uint8Array(32)))
+ async function oauth(route,params){
+  const r=await fetch(loginConfig.endpoint+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params),credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(25000)})
+  if(!r.ok)throw Error(r.status===403?'請使用已安裝字嶼 GitHub App 的 atom6150-cmd 帳號，並只授權私人進度倉庫。':r.status===401?'授權已過期，請重新使用 GitHub 登入。':'登入服務暫時無法使用，學習紀錄已保留。')
+  const v=await r.json()
+  if(!v.access)throw Error('登入未完成。')
+  return v
+ }
+ async function remember(v){
+  const next=await authorize(JSON.stringify(v))
+  next.version=2
+  await store('auth',next);keyInfo=next
+ }
+ async function access(){
+  const raw=dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:keyInfo.iv},keyInfo.key,keyInfo.ciphertext))
+  if(keyInfo.version!==2)return raw
+  let v=JSON.parse(raw)
+  if(v.expires&&Date.now()+300000>=v.expires){
+   if(!v.ticket)throw Error('授權已過期，請重新登入。')
+   v=await oauth('/refresh',{ticket:v.ticket})
+   await remember(v)
+  }
+  return v.access
+ }
+ async function signIn(){
+  if(busy||!ready)return
   try{
-   await verify(token)
+   const verifier=random(),state=random()
+   const challenge=web64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(verifier))))
+   sessionStorage.setItem('island-login',JSON.stringify({verifier,state,time:Date.now()}))
+   const args=new URLSearchParams({client_id:loginConfig.id,redirect_uri:loginConfig.callback,state,code_challenge:challenge,code_challenge_method:'S256'})
+   location.assign('https://github.com/login/oauth/authorize?'+args)
+  }catch{show('登入未完成','請允許瀏覽器儲存網站資料後重試。',true)}
+ }
+ $('#pair').onclick=signIn
+ $('#reauth').onclick=signIn
+ async function finishLogin(){
+  $('#syncPanel').open=true
+  const request=JSON.parse(sessionStorage.getItem('island-login')||'null')
+  sessionStorage.removeItem('island-login')
+  if(!authCode||!request||request.state!==authState||Date.now()-request.time>600000){
+   show('登入未完成','授權取消、逾時或瀏覽器不同。請在原本的瀏覽器重新登入。',true);return
+  }
+  busy=true
+  $('#unlink').disabled=true
+  try{
+   show('驗證中…','正在確認 GitHub 帳號與私人倉庫。')
+   const v=await oauth('/login',{code:authCode,verifier:request.verifier})
+   await verify(v.access)
    if(!await store('backup'))await store('backup',snapshot(state))
    $('#priorBackup').hidden=false
-   const info=await authorize(token)
-   await store('auth',info);keyInfo=info;await run()
-  }catch(e){show('未連線',e instanceof TypeError?'網路或瀏覽器儲存功能無法使用。':e.message,true)}
-  finally{$('#pair').disabled=false}
+   await remember(v)
+  }catch(e){show('登入未完成',e.message,true);return}
+  finally{busy=false;$('#unlink').disabled=false}
+  await run()
  }
  $('#unlink').onclick=async()=>{
   if(busy)return
+  sessionStorage.removeItem('island-login')
   await store('auth',null);keyInfo=null;clearTimeout(timer)
-  show('未連線','已移除本機權杖。學習紀錄與雲端備份保留。')
+  show('未連線','已登出此裝置。學習紀錄與雲端備份保留。')
  }
  addEventListener('storage',e=>{
   if(e.key!=='islandV1'||!e.newValue)return
@@ -248,7 +297,8 @@ const IslandMerge=(()=>{
  req.onsuccess=async()=>{
   db=req.result;keyInfo=await store('auth');ready=true
   $('#priorBackup').hidden=!await store('backup')
-  run()
+  if(authCode||authURL.searchParams.has('error'))await finishLogin()
+  else run()
  }
  addEventListener('online',run)
  setInterval(()=>{if(!document.hidden&&Date.now()-last>55000)run()},60000)

@@ -1,0 +1,8 @@
+{
+ "name":"island-english-login-282172352",
+ "main":"worker.mjs",
+ "compatibility_date":"2025-09-01",
+ "workers_dev":true,
+ "preview_urls":false,
+ "observability":{"enabled":false}
+}

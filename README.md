@@ -2,7 +2,7 @@
 
 [開啟學習網站](https://atom6150-cmd.github.io/island-english/) · [裝置同步](#裝置同步) · [常見問題](#常見問題)
 
-給繁體中文使用者的英文自學 PWA。每天從四個單字開始，接著練文法、情境閱讀、聽寫與口說。可直接用瀏覽器學習，無需登入。V3.1 加入選用的跨裝置進度同步。
+給繁體中文使用者的英文自學 PWA。每天從四個單字開始，接著練文法、情境閱讀、聽寫與口說。可直接用瀏覽器學習，無需登入。V3.2 使用 GitHub 帳號登入後自動同步，不必建立個人存取權杖。
 
 ## 開始學習
 
@@ -24,16 +24,18 @@
 
 選用功能。預設只在本機儲存。此部署限定 GitHub 帳號 **atom6150-cmd** 的私人倉庫 **island-english-progress**。其他訪客可以使用本機學習，但不能存取這個帳號的進度。公開網站原始碼不包含任何帳號權杖或學習紀錄。
 
-### 首次設定
+### 使用 GitHub 登入
 
-**先在進度最多的裝置完成設定，看到「已同步」後，再設定另一台。** 手機若已安裝 PWA，請在平常使用的主畫面 App 內設定。每個瀏覽器或獨立 App 的儲存空間可能不同。
+1. 先在進度最多的裝置開啟「裝置同步」。建議先下載一份本機進度備份。
+2. 點「使用 GitHub 登入」。已在 V3.1 連線的裝置點「改用 GitHub 登入」。
+3. 在 GitHub 確認帳號及字嶼應用程式，授權後回到原本的瀏覽器。若顯示「已同步」，再於其他裝置用同一帳號登入。
+4. 如使用安裝版 PWA，請從該 App 內登入。若系統跳到另一個瀏覽器而無法完成授權，請在同一瀏覽器開啟網站並完成整個登入流程。不要清除舊 App 的資料。
 
-1. 開啟「裝置同步」，先選「下載本機進度備份」。兩台都已有紀錄時，建議各備份一份。
-2. 使用自己的 GitHub 帳號，從同步面板進入 [Fine-grained personal access tokens](https://github.com/settings/personal-access-tokens/new)。每台裝置各建立一枚，分別命名，例如 Island-phone、Island-PC，並設定有效期限。
-3. Resource owner 選 atom6150-cmd。Repository access 選 **Only select repositories**，只勾選 **island-english-progress**。不要選公開網站倉庫，也不要授權所有倉庫。
-4. Repository permissions 僅需要 **Contents → Read and write** 及必要的 Metadata 讀取權限。無需帳號管理、Actions 或其他權限。
-5. 產生後只將權杖貼到自己信任的字嶼網站「裝置同步」密碼欄，按「連線並同步」。不要貼到對話、Issue、程式碼、截圖或網址。
-6. 等第一台顯示「已同步」，再到另一台重複操作。可用「立即同步」核對收藏或今日進度。
+每台裝置首次登入一次。應用程式會在連線時自動更新可更新的登入憑證。若授權失效，請按「重新登入 GitHub」。GitHub App 只需一次性安裝在私人倉庫 island-english-progress，不必授權公開網站或其他倉庫。
+
+### 從 V3.1 升級
+
+進度仍寫入原先的 islandV1 本機紀錄與私人倉庫 progress-v1.json，不必搬移資料。原有裝置授權可繼續使用至成功切換或失效。新登入驗證成功後才會替換本機授權。在各裝置確認同步成功之後，可到 [GitHub 個人權杖](https://github.com/settings/personal-access-tokens) 撤銷原先專供字嶼使用的權杖。
 
 ### 何時同步、如何合併
 
@@ -45,9 +47,9 @@
 
 ### 安全與停用
 
-權杖以瀏覽器產生的不可匯出金鑰加密後存於 IndexedDB，僅用於呼叫 GitHub API。這不能防止同來源的惡意程式碼或已解鎖裝置被他人使用。請只在個人裝置與受信任的網站版本上啟用，不要在共用電腦儲存。GitHub Pages 同主機下的其他網站也可能共享瀏覽器來源。
+網站使用 GitHub App 的 OAuth 授權碼、隨機 state 與 PKCE。Cloudflare Worker 負責兌換和更新授權，檢查帳號與私人倉庫識別碼。進度檔由瀏覽器直接與 GitHub 同步。應用程式密鑰放在 Workers Secrets，不能放進前端、Git 或 README。
 
-在同步面板按「中斷連線」可移除本機權杖，不會刪除本機或私人倉庫的學習紀錄。若遺失裝置、權杖外洩或不再使用，請至 [GitHub 權杖管理](https://github.com/settings/personal-access-tokens) 撤銷對應權杖。到期後用新權杖重新連線。
+本機登入資料使用瀏覽器產生的不可匯出金鑰加密後存於 IndexedDB。同來源的腳本仍可能存取裝置資料，請只在信任的裝置上登入。在面板按「登出此裝置」只會移除本機登入，不會刪除學習進度。要撤銷整個應用程式，請至 [GitHub 授權管理](https://github.com/settings/apps/authorizations)。
 
 ## 手機與離線使用
 
@@ -59,7 +61,7 @@
 
 **看不到新版或同步按鈕？** 連網後將舊分頁與 App 關閉再開，必要時重新整理。先不要清除網站資料，以免刪掉未同步進度。
 
-**同步暫停？** 確認私人倉庫仍為 Private、權杖未過期、只選了正確倉庫且具備 Contents 讀寫權。禁用儲存、隱私模式或網路問題也可能導致失敗。請先下載本機備份，再排除問題。備份 JSON 供資料留存，現版沒有一鍵匯入功能。
+**同步暫停？** 確認私人倉庫仍為 Private、GitHub App 已安裝於正確倉庫且具備 Contents 讀寫權。禁用儲存、隱私模式或網路問題也可能導致失敗。請先下載本機備份，再排除問題。備份 JSON 供資料留存，現版沒有一鍵匯入功能。
 
 **手機和電腦課表不同？** 確認兩邊都顯示「已同步」，都選「今天」，日期及時區正確。進行中的題目不會被強制打斷，回到課表或重新整理即可查看。
 
@@ -81,10 +83,12 @@ python -m http.server 8080 --bind 127.0.0.1
 | sync.js | 本機備份、私人倉庫驗證、增量合併與重試 |
 | sw.js、manifest.webmanifest、voice/ | PWA 安裝、快取與預先合成的英文語音 |
 
-自行分支部署時請先改為自己的私人倉庫及擁有者，並更新 sync.js 和 index.html 的設定與授權連結。不要把權杖放進 Git。若不需要同步，可停用同步腳本與面板。
+### 維護者部署
+
+後端原始碼在 backend/worker.mjs，部署設定在 backend/wrangler.json。部署副本時需修改允許的網站來源、回呼 URL、帳號及私人倉庫數字 ID、前端同步目標與登入設定。GitHub App 的回呼 URL 要與前後端完全相符。僅授權進度倉庫 Contents 讀寫。使用 Wrangler 部署 Worker 並分別設定 CLIENT_ID、CLIENT_SECRET、WRAP_KEY 三個 Secrets，最後設定前端公開的 Client ID 及後端 HTTPS 網址。WRAP_KEY 需為安全隨機值，輪替後須重新登入。正式登入不接受 localhost 來源。
 
 ## 資料與授權
 
 - 詞庫、插圖及英美與例句錄音來自 [designfuchen / Word Atlas](https://github.com/designfuchen/word-atlas/tree/707b475535483e45dacb65643fb7a13e445ac693)，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。詞條經節選、繁體中文轉換、重新編排及製成練習。
 - 間隔複習使用 [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs)，保留 [MIT 授權聲明](FSRS-LICENSE.txt)。
-- 同步介面參考 [GitHub Contents API](https://docs.github.com/en/rest/repos/contents) 與 [細粒度權杖設定文件](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)。
+- 同步介面參考 [GitHub Contents API](https://docs.github.com/en/rest/repos/contents) 與 [GitHub App 授權文件](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)。

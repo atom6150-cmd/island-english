@@ -38,7 +38,7 @@ function stats(){
  <div class=bars>${days.map((x,i)=>'<div>'+x+'<i style="height:'+Math.max(3,80*x/max)+'px"></i>'+dayKey(i-6).split('-').pop()+'日</div>').join('')}</div>
  <h3>累計表現</h3>FSRS 已排程 ${Object.keys(cards).length} 字 · 到期 ${data.filter((_,i)=>due(i)).length} 字<br>單字測驗　${state.ok} / ${state.total}
  ${weak.map(([k,v])=>'<br>'+labels[k]+'　'+v[0]+' / '+v[1]+'（'+Math.round(v[0]*100/v[1])+'%）').join('')}
- <p><small>每日紀錄從 V2.0 開始，僅保存在此瀏覽器。</small></p>
+ <p><small>每日紀錄從 V2.0 開始，未啟用同步時只保存在本機。</small></p>
  <div class=tasks>${weak.length?task('↗','加強'+labels[weak[0][0]],'目前正確率最低的項目',({spell:'drill(0)',dict:'drill(1)',read:'reading(0)'})[weak[0][0]]):''}${task('☆','錯題重練',state.wrong.length+' 個單字','words(3)')}</div>
  <h3>今日練習</h3>${Object.entries(historyDays[dayKey()]||{}).map(([k,v])=>labels[k]+' × '+v).join('　')||'今天還沒開始'}<p>累計 ${Math.floor(Object.values(historyDays).filter(x=>Object.keys(x).length).length/7)} 枚七日學習徽章</p></section></article>`
 }

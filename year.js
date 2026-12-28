@@ -162,7 +162,7 @@ function exam(w){
  let correct=0,j=0,miss=[]
  function prompt(){
  if(j===ids.length){
- year.tests[w]={correct,n:j,miss,date:dayKey()};complete(end,'weekly');save()
+ year.tests[w]={correct,n:j,miss,time:Date.now(),date:dayKey()};complete(end,'weekly');save()
  stage('第 '+w+' 週小考',`<h2>${correct} / ${j}</h2>${miss.map(i=>'<p>'+data[i][0]+' · '+data[i][4]+'</p>').join('')||'<p>全部答對！</p>'}<button onclick="weeklyReport(${w})">看週報</button>`)
  return}
  const i=ids[j],opts=new Set([data[i][4]])
@@ -200,6 +200,6 @@ function weeklyReport(w=Math.ceil(today()/7)){
  ${test?test.miss.map(i=>data[i][0]).join(' · '):''}
  <div class=row><button class=on onclick="exam(${w})">${test?'重新測驗':'開始週考'}</button><button id=downloadReport>下載週報</button></div>
  <div class=row><button ${w<=1?'disabled':''} onclick="weeklyReport(${w-1})">上一週</button><button onclick="weeklyReport()">本週</button><button ${w>=Math.ceil(today()/7)?'disabled':''} onclick="weeklyReport(${w+1})">下一週</button></div>
- <small>練習依實際作答日統計，週考顯示該教材週最近一次成績。資料只保存在此瀏覽器。</small></section></article>`
+ <small>練習依實際作答日統計，週考顯示該教材週最近一次成績。可透過上方裝置同步合併其他裝置紀錄。</small></section></article>`
  $('#downloadReport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',text],{type:'text/plain;charset=utf-8'}));a.download='Island-week-'+w+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 }

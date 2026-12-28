@@ -10,7 +10,23 @@ body{padding-bottom:env(safe-area-inset-bottom)}button{min-height:44px;touch-act
 .voice[aria-pressed=true]{background:#126656;color:white}
 @media(max-width:620px){.hero{display:block;padding:14px}.art{width:100%;height:180px}h1{margin:4px 0}.voice{margin:4px 0}}
 #review{width:100%;margin:12px 0}#grades{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:20px}#grades button{padding:8px 1px}#grades small{font-size:12px}#grades button:first-child{color:#994323}#grades button:last-child{background:#daf3e4}.box button{margin-top:10px}#enroll{margin:14px 0;width:100%}output{display:block;font-size:14px;color:#126656;margin-top:6px}.box button{padding:9px 10px;font-size:14px}.box button[aria-pressed=true]{background:#126656;color:white}</style><link rel=stylesheet href="studio.css">
-<header><strong>◒ 字嶼 <small>英文練習室 · 3.0</small></strong><button id=install>安裝到手機</button></header><nav id=menu></nav><div id=daily class=row></div><small id=offline>連線使用中</small><div id=studio></div><div id=vocab><nav id=tabs></nav><small>左右滑動切換單字卡</small>
+<header><strong>◒ 字嶼 <small>英文練習室 · 3.1</small></strong><button id=install>安裝到手機</button></header><nav id=menu></nav><div id=daily class=row></div><small id=offline>連線使用中</small><details id="syncPanel"><summary id="syncLabel">裝置同步 · 未連線</summary>
+<div class="syncBody">
+<b>手機與電腦同步</b>
+<p id="syncMsg" role="status">目前只儲存在本機。</p>
+<div id="setupSync">
+<p>限倉庫擁有者使用。在每台裝置各設定一次，請只在自己的裝置上操作。</p>
+<ol><li><a target="_blank" rel="noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=Island-English-Sync&amp;target_name=atom6150-cmd&amp;contents=write">建立 GitHub 細粒度權杖 ↗</a>，為每台裝置取不同名稱。</li>
+<li>選 Only select repositories，只勾選 <strong>island-english-progress</strong>。</li>
+<li>確認 Contents 為 Read and write，其他只保留必要的 Metadata。產生後貼在下方。</li></ol>
+<input id="syncSecret" type="password" aria-label="裝置同步權杖" placeholder="github_pat_…" autocorrect="off" autocapitalize="off" autocomplete="off" spellcheck="false">
+<p><small>權杖僅保存在此瀏覽器。連線後會將學習紀錄同步到上述私人倉庫。錄音、對話和家教網址不會上傳。勿將權杖貼到聊天或公開倉庫。</small></p>
+<button class="on" id="pair">連線並同步</button></div>
+<div id="connected" hidden><button class="on" id="forceSync">立即同步</button> <button id="unlink">中斷連線</button>
+<p><small>中斷後會移除本機權杖，保留學習紀錄。要撤銷授權，請到 <a target="_blank" rel="noreferrer" href="https://github.com/settings/personal-access-tokens">GitHub 權杖設定</a>。</small></p></div>
+<button id="backupProgress">下載本機進度備份</button> <button hidden id="priorBackup">下載首次同步前備份</button>
+</div></details>
+<div id=studio></div><div id=vocab><nav id=tabs></nav><small>左右滑動切換單字卡</small>
 <div class=row><select aria-label=程度 id=level><option value="">全部程度</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select><input id=query placeholder="搜尋英文或中文" aria-label=搜尋><small id=count></small></div>
 <button id=review onclick="switchTo(4)"></button><main></main></div><footer>插圖、英美錄音及詞庫來自 <a href="https://github.com/designfuchen/word-atlas">designfuchen · Word Atlas</a> ｜ <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ｜ 詞庫節選並轉為繁體中文<br>插圖與錄音需連網首次載入，例句優先播放原音，無法播放時使用裝置朗讀 · <a href="FSRS-LICENSE.txt">ts-fsrs</a><div id=status></div></footer>
 <script src="fsrs.js"></script><script>
@@ -73,7 +89,7 @@ function recall(i,detail){
 }
 setInterval(()=>{updateReview();if(mode===4&&!list.length&&pool.some(due))filter()},10000)
 
-function save(){try{localStorage.islandV1=JSON.stringify(state)}catch{$('#status').textContent='瀏覽器無法儲存進度'}}
+function save(){try{localStorage.islandV1=JSON.stringify(state);window.queueIslandSync?.()}catch{$('#status').textContent='瀏覽器無法儲存進度'}}
 function switchTo(m){mode=m;if(m!==4)q.value='';filter()}
 function filter(){
 let t=q.value.trim().toLowerCase()
@@ -197,6 +213,6 @@ $('#offline').textContent='正在準備離線詞庫…'
 navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>$('#offline').textContent='✓ 可離線使用').catch(()=>$('#offline').textContent='離線設定失敗，請連網重試')
 }else $('#offline').textContent='請以 HTTPS 開啟以安裝'
 
-</script><script src="plan.js"></script><script src="themes.js"></script><script src="year.js"></script><script src="studio.js"></script></html>
+</script><script src="plan.js"></script><script src="themes.js"></script><script src="year.js"></script><script src="studio.js"></script><script src="sync.js"></script></html>
 
 

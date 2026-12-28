@@ -27,3 +27,5 @@ html{scroll-padding-top:74px}#studio #ideas button{font-size:13px;padding:7px 10
 #studio .box h2{overflow-wrap:anywhere}#studio section{overflow-wrap:anywhere}
 
 #studio .lead button{color:#163f39} .chooser select{padding:8px 2px;font-size:15px}
+
+#syncPanel{margin:0 0 14px;background:#e6f0e8;border-radius:14px;font-size:14px}#syncPanel summary{padding:10px 14px;color:#135b50;font-weight:600}.syncBody{padding:5px 16px 16px;overflow-wrap:anywhere}.syncBody input{width:100%;font-size:16px}.syncBody strong{font-size:14px}.syncBody li{margin:8px 0}.syncBody ol{padding-left:20px}.syncBody button{margin:5px 0}.syncBody a{text-decoration:underline}#syncMsg{white-space:pre-wrap}#syncPanel[data-error=yes]{background:#fff1d9}

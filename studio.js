@@ -1,7 +1,13 @@
 const studio=$('#studio'),historyDays=state.days??={},labels={review:'記憶複習',quiz:'單字測驗',dict:'例句聽寫',spell:'拼字',shadow:'跟讀錄音',eng:'工程英文',coach:'家教練習',read:'閱讀'}
 let page='',release=()=>{},cursor=0
 function dayKey(offset=0){let d=new Date();d.setDate(d.getDate()+offset);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')}
-function track(kind){let d=historyDays[dayKey()]??={};d[kind]=(d[kind]||0)+1}
+function track(kind){
+ if(['review','quiz','spell','dict','shadow'].includes(kind)){
+ const w=page==='words'?data[list[idx]]?.[0]:page==='practice'?studio.dataset.word:null
+ if(w){if(state.studied?.day!==dayKey())state.studied={day:dayKey(),words:[]}
+ state.studied.words=[...state.studied.words.filter(x=>x!==w),w].slice(-100)}
+ }
+ let d=historyDays[dayKey()]??={};d[kind]=(d[kind]||0)+1}
 function credit(k){countPractice(k);save()}
 function totalDay(i){return Object.values(historyDays[dayKey(i)]||{}).reduce((a,b)=>a+b,0)}
 function esc(v){let n=document.createElement('span');n.textContent=v;return n.innerHTML}
@@ -58,7 +64,7 @@ function normalize(v){return v.toLowerCase().replace(/[’']/g,'').replace(/[^a-
 function drill(type,i=pick()){
  view('practice','home')
  const k=['spell','dict','shadow'][type],x=data[i],target=x[type?6:0],accent=type?'ex':'us'
- studio.innerHTML=`<article><section><span class=chip>${x[1]} · ${labels[k]}</span><h2>${['聽單字，拼出英文','聽錄音，寫下整句','跟著原音唸一次'][type]}</h2>
+ studio.dataset.word=x[0];studio.innerHTML=`<article><section><span class=chip>${x[1]} · ${labels[k]}</span><h2>${['聽單字，拼出英文','聽錄音，寫下整句','跟著原音唸一次'][type]}</h2>
  ${type===2?'<p class=en>'+target+'</p><small>'+x[7]+'</small>':''}
  <div class=row><button class=on id=sample>▶ 聽原音</button><button id=slow>▶ 慢速朗讀</button><output></output></div>
  ${type===2?'<div id=rec></div>':'<textarea aria-label="英文答案" autocorrect=off autocapitalize=off spellcheck=false rows=3 placeholder="輸入英文，不計大小寫與標點"></textarea><details><summary>中文提示</summary>'+x[type?7:4]+'</details><div class=row><button class=on id=grade>核對答案</button></div><div id=feedback aria-live=polite></div>'}
@@ -130,40 +136,43 @@ function reading(n){
  opts.forEach((b,j)=>b.onclick=()=>{opts.forEach(el=>el.disabled=true);opts[a].className='good';if(a!==j)b.className='bad';score('read',a===j);$('#why').textContent=(a===j?'答對了！':'再讀一次，正確答案是 ')+l[7]})
 }
 const styles=['英中雙語','全英文','初學慢速','商務英文']
-let loadingSDK
-async function loadAI(){
- if(window.puter?.ai)return
- if(!loadingSDK)loadingSDK=new Promise((ok,fail)=>{
- const js=document.createElement('script');js.src='https://js.puter.com/v2/';js.onload=ok;js.onerror=fail;document.head.append(js)
- }).catch(e=>{loadingSDK=null;throw e})
- await loadingSDK
-}
+const coachGuide="你是「字嶼」英文家教，協助繁體中文使用者把英語用在日常生活和硬體工程工作。依使用者選定的程度、主題與模式上課，未指定時以 B1 英中雙語進行。全英文模式不用中文。初學模式用短句，一次一個概念。商務模式注意語氣與技術用語。\n每輪只問一題，等待學員作答。若已有回答，先保留原意給自然英文改寫，指出一個值得練習的地方，再用英文追問。正確的句子不要硬改，區分文法錯誤和風格選擇。不要替學員編造測量數值、根因或交付承諾。\n單字課提供詞義、常用搭配、生活與工程例句，邀請學員造句。聽說練習扮演同事或客戶，必要時示範一句並請學員跟讀。只有文字時不評斷實際發音。閱讀課先給短文與一題理解題，等回答後才公布答案。測驗每次一字，不提前透露答案。\n工程課可模擬 PCB 佈局、電路審查、除錯、失效分析、會議、技術信件及進度報告。著重英文溝通。使用虛構資料，不要求公司機密。課程結束時整理三個可複習的詞組、一個易錯點與下一次練習。不可宣稱自動讀取或更新字嶼紀錄。\n"
 function tutor(n=state.topic??8,i=state.pos||0){
  view('ai')
  if(n>=0)state.topic=n
  save()
  let l=n<0?['單字造句','Make a sentence with “'+data[i][0]+'”.',data[i][4],data[i][6],data[i][7]]:lessons[n]
  const kind=n>=0&&n<8?'eng':'coach'
- let chat=[{role:'assistant',content:l[1]}],last='',recognizer
- studio.innerHTML=`<article><section><span class=chip>${kind==='eng'?'工程師英文':'英文家教'}</span>
+ let last='',recognizer
+ studio.innerHTML=`<article><section><span class=chip>${kind==='eng'?'工程師英文':'ChatGPT 家教'}</span>
  <div class=row><select id=scenario aria-label="家教情境">${lessons.map((x,j)=>'<option value="'+j+'">'+x[0]+'</option>').join('')}<option value="-1">單字造句 · ${data[i][0]}</option></select>
  <select id=tone aria-label="教學方式">${styles.map(x=>'<option>'+x+'</option>').join('')}</select></div>
  <div class=box><div class=en>${l[1]}</div><small id=translation>${l[2]}</small><br><button id=promptAudio>▶ 聽題目</button><output></output></div>
- <div id=dialog aria-live=polite></div>
- <div class=row id=ideas><button>文法解說</button><button>閱讀出題</button><button>角色對話</button></div>
  <textarea rows=4 id=draft maxlength=1600 aria-label="英文回答" placeholder="用英文回答，或輸入想請教的文法問題…"></textarea>
- <div class=row><button id=dictate>語音輸入</button><button id=compare>對照範例</button><button id=send class=on>AI 批改與追問</button></div>
- <small>語音輸入可能由瀏覽器的線上服務辨識，文字可先修改。也可使用手機鍵盤的麥克風。</small>
- <div id=modelAnswer hidden class=answer></div><div id=notice role=status></div>
- <div id=consent hidden class=box>登入 Puter 後才能使用雲端家教。按下「送出」會將題目與本次對話傳給 Puter 的 AI 服務，使用你的帳戶額度。請勿輸入客戶資料或機密。<br><button id=connect>載入 Puter</button> <button id=cancel>取消</button></div>
+ <div class=row><button id=dictate>語音輸入</button><button id=compare>對照範例</button></div>
+ <small>語音辨識可能使用瀏覽器的線上服務。請勿輸入客戶或公司機密。</small>
+ <div id=modelAnswer hidden class=answer></div>
+ <div class=box id=bridge>
+ <h3>帶到 ChatGPT 練習</h3>
+ <select id=exercise aria-label="練習方式"><option>批改與追問</option><option>角色對話與口說</option><option>文法解說</option><option>閱讀出題</option><option>單字教學</option><option>今日單字測驗</option></select>
+ <details id=preview><summary>預覽本次指令</summary><textarea id=lessonText aria-label="本次指令" rows=7 readonly></textarea></details>
+ <p><small>複製後到 ChatGPT 貼上並送出。只複製預覽內容，對話不會同步回字嶼。</small></p>
+ <button id=send class=on>複製並開啟 ChatGPT ↗</button>
+ <button id=mine hidden>複製並開啟專屬 GPT ↗</button>
+ <button id=copyOnly>只複製指令</button>
+ <output id=notice role=status></output>
+ <a id=direct hidden target=_blank rel="noopener noreferrer">繼續前往 ChatGPT ↗</a>
+ </div>
+ <details id=setup><summary>設定專屬家教 GPT</summary>
+ <p>在電腦上建立「字嶼英文家教」，把以下指令貼入 GPT 的設定，儲存時選擇僅自己使用。已有 GPT 可直接貼上連結。</p>
+ <textarea id=guide aria-label="家教設定" readonly rows=5></textarea>
+ <button id=copyGuide>複製家教設定</button> <a href="https://chatgpt.com/gpts/editor" target=_blank rel="noopener noreferrer">開啟編輯器 ↗</a>
+ <p><label>專屬 GPT 連結<input type=url id=gpturl placeholder="https://chatgpt.com/g/g-…" autocomplete=off></label></p>
+ <button id=bind>儲存連結</button> <button id=unbind>解除連結</button>
+ <output id=binding></output><small>連結只儲存在這個瀏覽器。手機需要另外貼上一次。</small></details>
  <details><summary>情境跟讀與錄音</summary><div id=rec></div></details>
  <div class=row>${kind==='eng'?'<button onclick="reading('+n+')">同主題閱讀</button>':''}<button class=push onclick="tutor(${(n+1)%lessons.length})">下一個情境 →</button></div></section></article>`
- const draft=$('#draft'),notice=$('#notice'),dlg=$('#dialog'),send=$('#send'),connect=$('#connect'),consent=$('#consent')
- $('#ideas').querySelectorAll('button').forEach((b,j)=>b.onclick=()=>{
- const ideas=['請解釋題目中的重要文法，給我兩個例句，最後出一道練習題。','請用這個情境寫一段適合 '+(level.value||'B1')+' 的英文短文，並出一道理解題，等我作答再公布答案。','請扮演對話中的另一方，用英文一次問我一題。每次先糾正我的英文，再接著對話。']
- if(draft.value.trim())draft.value+=' '
- draft.value+=ideas[j];draft.focus()
- })
+ const draft=$('#draft'),notice=$('#notice')
  $('#scenario').value=n;$('#scenario').onchange=e=>tutor(+e.target.value,i)
  $('#tone').selectedIndex=state.tone||0
  $('#tone').onchange=e=>{state.tone=e.target.selectedIndex;save();$('#translation').hidden=state.tone===1}
@@ -182,50 +191,64 @@ function tutor(n=state.topic??8,i=state.pos||0){
  if(!Speech){notice.textContent='請改用鍵盤的語音輸入。';draft.focus();return}
  if(recognizer){recognizer.stop();return}
  stopAudio();recognizer=new Speech();recognizer.lang='en-US'
- recognizer.onresult=e=>{draft.value=(draft.value+' '+e.results[0][0].transcript).trim().slice(0,1600);notice.textContent='可先修改辨識文字，再送出。'}
+ recognizer.onresult=e=>{draft.value=(draft.value+' '+e.results[0][0].transcript).trim().slice(0,1600);refresh();notice.textContent='可先修改辨識文字，再送出。'}
  recognizer.onerror=()=>notice.textContent='沒有辨識到語音，請改用鍵盤輸入。'
  recognizer.onend=()=>{recognizer=null;if(notice.textContent==='請說英文…')notice.textContent=''}
  try{recognizer.start();notice.textContent='請說英文…'}catch{recognizer=null;notice.textContent='請使用鍵盤語音輸入。'}
  }
- let approved=false
- $('#cancel').onclick=()=>{consent.hidden=true}
- send.onclick=()=>{
- if(!draft.value.trim()){notice.textContent='請先輸入回答或問題。';draft.focus();return}
- if(approved&&window.puter?.auth.isSignedIn())return request()
- consent.hidden=false;notice.textContent='';consent.scrollIntoView({block:'nearest'})
+ const guide=$('#guide'),lesson=$('#lessonText'),exercise=$('#exercise'),mine=$('#mine'),direct=$('#direct'),binding=$('#binding')
+ guide.value=coachGuide
+ exercise.selectedIndex=n<0?4:0
+ function refresh(){
+ const words=state.studied?.day===dayKey()?state.studied.words.slice(-12):[]
+ const item=data[i][0]
+ const tasks=['先批改我的回答再追問。如果我還沒回答，請先問我題目。','扮演情境中的客戶或同事，跟我輪流練習英文口說。','解釋題目中的關鍵文法，舉兩個例句後出一題練習。','依主題寫一段英文短文並問我一題，等我回答再講解。','教我 '+item+' 的詞義與搭配，給一個工程例句，請我造句。','用以下單字輪流考我，每次一題，不先給答案。'+(words.length?words.join(', '):item+'（今天還沒有練習紀錄，先用目前單字）')]
+ lesson.value=['你是我的字嶼英文家教。每輪只問一題，等我作答。保留原意，提供自然英文改寫並解釋一項重點。', '程度 '+(level.value||'B1')+'，教學模式 '+styles[state.tone||0]+'。'+['使用繁體中文解說。','Respond only in English.','用簡短句子並放慢語速。','使用專業、禮貌的職場英文。'][state.tone||0],exercise.selectedIndex<4?l[0]+'｜'+l[1]:'',tasks[exercise.selectedIndex],draft.value.trim()?'我的回答或提問：'+draft.value.trim():''].filter(Boolean).join('\n')
  }
- connect.onclick=async()=>{
- connect.disabled=true
+ draft.oninput=exercise.onchange=refresh
+ $('#tone').addEventListener('change',refresh)
+ refresh()
+ function validated(v){
+ try{const u=new URL(v.trim())
+ if(u.origin==='https://chatgpt.com'&&!u.username&&!u.password&&/^\/g\/g-[a-zA-Z0-9]{5,}(?:-[^/]+)?\/?$/.test(u.pathname))return u.origin+u.pathname
+ }catch{}
+ return ''
+ }
+ function sync(){
+ const url=validated(state.gpt||'')
+ $('#gpturl').value=url;mine.hidden=!url;$('#unbind').hidden=!url
+ $('#setup summary').textContent=url?'管理專屬家教 GPT':'設定專屬家教 GPT'
+ direct.hidden=true
+ }
+ sync()
+ $('#bind').onclick=()=>{
+ const url=validated($('#gpturl').value)
+ if(!url){binding.textContent='請貼上以 https://chatgpt.com/g/g- 開頭的 GPT 連結。';return}
+ state.gpt=url;save();sync();binding.textContent='已連結。上方可直接開啟專屬 GPT。'
+ }
+ $('#unbind').onclick=()=>{delete state.gpt;save();sync();binding.textContent='已移除此裝置上的連結。'}
+ async function copy(field,output,url){
+ if(field===lesson)refresh()
+ direct.hidden=true
+ const text=field.value
+ if(url){direct.href=url;direct.hidden=false}
+ let pending
+ try{pending=navigator.clipboard.writeText(text)}catch{}
+ if(url&&pending&&navigator.onLine)window.open(url,'_blank','noopener,noreferrer')
  try{
- if(!window.puter?.ai){connect.textContent='連線中…';await loadAI()}
- else if(!puter.auth.isSignedIn())await puter.auth.signIn()
- else{approved=true;consent.hidden=true;await request();return}
- connect.textContent=puter.auth.isSignedIn()?'送出給 AI 家教':'登入 Puter'
- }catch{connect.textContent='重新連線';notice.textContent='連線未完成，請確認網路及允許登入彈窗。仍可使用範例對照。'}
- finally{connect.disabled=false}
+ if(!pending)throw Error()
+ await pending
+ output.textContent=url?'已複製。請在 ChatGPT 貼上送出。若未跳轉，請點下方連結。':'已複製。'
+ }catch{
+ field.closest('details').open=true;field.focus();field.select();output.textContent='請長按選取的文字，手動複製。'
  }
- async function request(){
- const text=draft.value.trim();if(!text||send.disabled)return
- send.disabled=draft.disabled=true;notice.textContent='家教正在閱讀你的回答…'
- const instructions='Act as a patient English tutor. Topic: '+l[0]+'. '+['Explain in Traditional Chinese with English examples.','Use only English.','Use simple A1 English and Traditional Chinese explanations.','Use concise professional English and explain in Traditional Chinese.'][state.tone||0]+' For a grammar question, explain with an example. For a response, preserve meaning, give a natural corrected English version, explain one important point and ask one relevant follow-up question in English. If asked for a reading exercise, give a short passage and a question. Focus on language, not technical advice. No markdown. Under 120 words.'
- try{
- const msg={role:'user',content:text}
- const response=await puter.ai.chat([{role:'system',content:instructions},chat[0],...chat.slice(1).slice(-8),msg])
- const answer=response?.message?.content??response?.text??response?.result?.message?.content??response
- const out=Array.isArray(answer)?answer.map(x=>x.text||'').join(''):answer
- if(typeof out!=='string'||!out.trim())throw Error()
- if(!draft.isConnected)return
- chat.push(msg,{role:'assistant',content:out});mark()
- const entry=document.createElement('div')
- entry.innerHTML='<small>我的回答</small><p style="overflow-wrap:anywhere">'+esc(text)+'</p><div class=answer>'+esc(out)+'<br><button>▶ 聽英文</button><output></output></div>'
- const english=out.match(/[A-Za-z][A-Za-z0-9 ,.!?'"’():-]{6,}/g)?.join(' ')
- entry.querySelector('button').hidden=!english
- entry.querySelector('button').onclick=e=>speakText(e.target,english)
- dlg.append(entry);entry.scrollIntoView({block:'nearest'});draft.value='';notice.textContent=''
- }catch{notice.textContent='AI 未回覆。請確認 Puter 登入、額度及網路。回答已保留，可重試或對照範例。'}
- finally{send.disabled=draft.disabled=false}
  }
+ $('#copyGuide').onclick=()=>copy(guide,binding)
+ $('#copyOnly').onclick=()=>copy(lesson,notice)
+ $('#send').onclick=()=>copy(lesson,notice,'https://chatgpt.com/')
+ mine.onclick=()=>{const u=validated(state.gpt);if(u)copy(lesson,notice,u)}
 }
+
 filter()
 home()
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAudio();if($('#mic')?.textContent.includes('停止'))$('#mic').click()}else{daily();if(page==='home')home()}})

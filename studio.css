@@ -17,3 +17,5 @@ textarea{font:inherit;padding:12px;border:1px solid #afc8be;border-radius:12px;r
 #studio .box{overflow-wrap:anywhere}#studio details{margin-top:12px}#studio summary{font-weight:600}
 @media(max-width:520px){#menu button{font-size:14px}#studio section{padding:16px}#studio .lead{padding:19px}.lead svg{width:45%}.lead p{font-size:14px}#studio .row{gap:6px}#studio .row button{font-size:14px}#studio .tasks button{gap:9px;padding:11px}}
 html{scroll-padding-top:74px}#studio #ideas button{font-size:13px;padding:7px 10px;min-height:40px;background:#f6f5ee}#lv{margin-left:auto!important}.lead p{max-width:78%}#studio #consent button{margin-top:10px}
+
+#bridge button{display:block;width:100%}#bridge button[hidden]{display:none}#bridge h3{margin-top:0}#bridge details{margin:8px 0}#setup input{margin-top:8px}#setup a,#direct{display:inline-block;padding:10px 0}#setup textarea,#lessonText{margin-top:8px}#setup output,#notice{margin:8px 0}

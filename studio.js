@@ -158,16 +158,16 @@ function tutor(n=state.topic??8,i=state.pos||0){
  <details id=preview><summary>預覽本次指令</summary><textarea id=lessonText aria-label="本次指令" rows=7 readonly></textarea></details>
  <p><small>複製後到 ChatGPT 貼上並送出。只複製預覽內容，對話不會同步回字嶼。</small></p>
  <button id=send class=on>複製並開啟 ChatGPT ↗</button>
- <button id=mine hidden>複製並開啟專屬 GPT ↗</button>
+ <button id=mine hidden>複製並開啟家教專案 ↗</button>
  <button id=copyOnly>只複製指令</button>
  <output id=notice role=status></output>
  <a id=direct hidden target=_blank rel="noopener noreferrer">繼續前往 ChatGPT ↗</a>
  </div>
- <details id=setup><summary>設定專屬家教 GPT</summary>
- <p>在電腦上建立「字嶼英文家教」，把以下指令貼入 GPT 的設定，儲存時選擇僅自己使用。已有 GPT 可直接貼上連結。</p>
+ <details id=setup><summary>設定專屬家教</summary>
+ <p>在 ChatGPT 建立「字嶼英文家教」專案，將以下文字貼入專案設定的「指示」。已有專案可直接貼上連結。</p>
  <textarea id=guide aria-label="家教設定" readonly rows=5></textarea>
- <button id=copyGuide>複製家教設定</button> <a href="https://chatgpt.com/gpts/editor" target=_blank rel="noopener noreferrer">開啟編輯器 ↗</a>
- <p><label>專屬 GPT 連結<input type=url id=gpturl placeholder="https://chatgpt.com/g/g-…" autocomplete=off></label></p>
+ <button id=copyGuide>複製家教設定</button> <a href="https://chatgpt.com/" target=_blank rel="noopener noreferrer">開啟 ChatGPT ↗</a>
+ <p><label>家教專案 連結<input type=url id=gpturl placeholder="https://chatgpt.com/g/g-p-…/project" autocomplete=off></label></p>
  <button id=bind>儲存連結</button> <button id=unbind>解除連結</button>
  <output id=binding></output><small>連結只儲存在這個瀏覽器。手機需要另外貼上一次。</small></details>
  <details><summary>情境跟讀與錄音</summary><div id=rec></div></details>
@@ -210,6 +210,7 @@ function tutor(n=state.topic??8,i=state.pos||0){
  refresh()
  function validated(v){
  try{const u=new URL(v.trim())
+ if(u.origin==='https://chatgpt.com'&&!u.username&&!u.password&&/^\/g\/g-p-[a-f0-9]{32}(?:-[^/]+)?\/project\/?$/i.test(u.pathname))return u.origin+u.pathname
  if(u.origin==='https://chatgpt.com'&&!u.username&&!u.password&&/^\/g\/g-[a-zA-Z0-9]{5,}(?:-[^/]+)?\/?$/.test(u.pathname))return u.origin+u.pathname
  }catch{}
  return ''
@@ -217,14 +218,24 @@ function tutor(n=state.topic??8,i=state.pos||0){
  function sync(){
  const url=validated(state.gpt||'')
  $('#gpturl').value=url;mine.hidden=!url;$('#unbind').hidden=!url
- $('#setup summary').textContent=url?'管理專屬家教 GPT':'設定專屬家教 GPT'
+ $('#setup summary').textContent=url?'管理專屬家教':'設定專屬家教'
  direct.hidden=true
  }
  sync()
+ const incoming=location.hash.slice(7)
+ if(location.hash.startsWith('#coach=')&&/^[a-f0-9]{32}$/i.test(incoming)){
+ const url='https://chatgpt.com/g/g-p-'+incoming+'/project'
+ if(state.gpt!==url){
+ $('#setup').open=true;$('#gpturl').value=url
+ binding.textContent='確認下方為你的家教專案後，按「儲存連結」。'
+ $('#setup').prepend(binding);$('#setup').prepend($('#setup summary'))
+ $('#gpturl').scrollIntoView({block:'center'})
+ }else $('#bridge').scrollIntoView()
+ }
  $('#bind').onclick=()=>{
  const url=validated($('#gpturl').value)
- if(!url){binding.textContent='請貼上以 https://chatgpt.com/g/g- 開頭的 GPT 連結。';return}
- state.gpt=url;save();sync();binding.textContent='已連結。上方可直接開啟專屬 GPT。'
+ if(!url){binding.textContent='請貼上 ChatGPT 專案網址，以 /project 結尾。';return}
+ state.gpt=url;save();sync();history.replaceState(null,'',location.pathname+location.search);binding.textContent='已連結。上方可直接開啟家教專案。';mine.scrollIntoView({block:'center'})
  }
  $('#unbind').onclick=()=>{delete state.gpt;save();sync();binding.textContent='已移除此裝置上的連結。'}
  async function copy(field,output,url){
@@ -250,5 +261,7 @@ function tutor(n=state.topic??8,i=state.pos||0){
 }
 
 filter()
-home()
+function openCoach(){if(/^#coach=[0-9a-f]{32}$/i.test(location.hash))tutor();else home()}
+openCoach()
+window.addEventListener('hashchange',openCoach)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAudio();if($('#mic')?.textContent.includes('停止'))$('#mic').click()}else{daily();if(page==='home')home()}})

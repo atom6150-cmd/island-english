@@ -1,0 +1,19 @@
+[hidden]{display:none!important}
+header{padding:16px 0}#menu{position:sticky;top:0;z-index:3;background:#f6f5ee;padding:8px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#menu button{padding:8px 1px;font-weight:650}#daily{margin:6px 0}#offline{display:block;margin-bottom:12px}
+#studio article{margin:0 0 14px}#studio h2{font-size:23px}#studio .row{margin:12px 0}
+#studio .lead{background:#124f47;color:#fff;padding:26px;position:relative;isolation:isolate;overflow:hidden}
+.lead svg{position:absolute;bottom:0;right:0;z-index:-1;width:42%}.lead small{color:#ffe09b;letter-spacing:2px}.lead h2{margin:8px 0 0}.lead p{color:#d3ede2;max-width:68%}
+.lead button{background:#ffdb88;border:0;font-weight:bold}#studio .tasks{display:grid;gap:8px}
+.tasks button{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:17px}
+.tasks span:first-child{background:#e3f2ea;border-radius:12px;padding:9px;color:#116655;font:bold 16px Georgia}
+.tasks small{display:block;font-weight:400}.tasks em{margin-left:auto;font-style:normal;color:#146655}
+#studio h3{font-size:17px;margin:16px 0 8px}#studio input,#studio select,textarea,audio{width:100%;max-width:100%}
+textarea{font:inherit;padding:12px;border:1px solid #afc8be;border-radius:12px;resize:vertical}
+#studio select{margin:5px 0}#studio .en{font:22px/1.45 Georgia;overflow-wrap:anywhere;margin:8px 0}
+#studio output,.answer{white-space:pre-wrap;overflow-wrap:anywhere}#studio .answer{margin:12px 0;padding:14px;border-radius:12px;background:#e5f3ec}
+#studio button:disabled{opacity:.58}.bars{display:flex;align-items:flex-end;gap:6px}.bars div{flex:1;text-align:center;font-size:13px}.bars i{display:block;background:#60a48c;border-radius:6px;margin:4px auto;width:65%}
+#studio .chip{font-size:14px;color:#136859;background:#e4f4ec;border-radius:8px;padding:4px 10px}
+#studio .box{overflow-wrap:anywhere}#studio details{margin-top:12px}#studio summary{font-weight:600}
+@media(max-width:520px){#menu button{font-size:14px}#studio section{padding:16px}#studio .lead{padding:19px}.lead svg{width:45%}.lead p{font-size:14px}#studio .row{gap:6px}#studio .row button{font-size:14px}#studio .tasks button{gap:9px;padding:11px}}
+html{scroll-padding-top:74px}#studio #ideas button{font-size:13px;padding:7px 10px;min-height:40px;background:#f6f5ee}#lv{margin-left:auto!important}.lead p{max-width:78%}#studio #consent button{margin-top:10px}

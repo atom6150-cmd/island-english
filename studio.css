@@ -19,3 +19,11 @@ textarea{font:inherit;padding:12px;border:1px solid #afc8be;border-radius:12px;r
 html{scroll-padding-top:74px}#studio #ideas button{font-size:13px;padding:7px 10px;min-height:40px;background:#f6f5ee}#lv{margin-left:auto!important}.lead p{max-width:78%}#studio #consent button{margin-top:10px}
 
 #bridge button{display:block;width:100%}#bridge button[hidden]{display:none}#bridge h3{margin-top:0}#bridge details{margin:8px 0}#setup input{margin-top:8px}#setup a,#direct{display:inline-block;padding:10px 0}#setup textarea,#lessonText{margin-top:8px}#setup output,#notice{margin:8px 0}
+
+.chooser,.meter{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px;align-items:center;margin:12px 0}
+.chooser button,.chooser select{padding:8px 10px;min-height:44px}.meter{grid-template-columns:5em 1fr auto;font-size:14px}.meter progress{width:100%}
+#studio .tasks button div{min-width:0;overflow-wrap:anywhere}#studio .tasks em{flex-shrink:0;font-size:13px}#studio .lead p{max-width:74%}
+#studio .tasks button.good{background:#d5f2dd}#studio .tasks button.bad{background:#faddd3}#studio .tasks button:disabled{opacity:1}
+#studio .box h2{overflow-wrap:anywhere}#studio section{overflow-wrap:anywhere}
+
+#studio .lead button{color:#163f39} .chooser select{padding:8px 2px;font-size:15px}

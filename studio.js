@@ -29,29 +29,12 @@ function pick(){
 function task(n,title,sub,action,count){
  return '<button onclick="'+action+'"><span>'+n+'</span><div><b>'+title+'</b><small>'+sub+'</small></div><em>'+(count?'✓ '+count:'→')+'</em></button>'
 }
-function home(){
- view('home')
- const a=choices(),n=a.filter(due).length,d=historyDays[dayKey()]||{},topic=Math.floor(Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())/86400000)%8
- const steps=[
- ['記憶複習',n?'有 '+n+' 個單字到期':'從新字開始，依記憶程度評分','words(4)',d.review],
- ['聽音拼字','聽單字，練習正確拼法','drill(0)',d.spell],
- ['例句聽寫','聽完整句子，逐字核對','drill(1)',d.dict],
- ['跟讀錄音','聽原音，錄下自己並回放','drill(2)',d.shadow],
- ['工程師英文',lessons[topic][0]+' · 情境應答','tutor('+topic+')',d.eng],
- ['短文閱讀','讀懂工程團隊的訊息','reading('+topic+')',d.read],
- ['家教時間','日常口說、文法與造句批改','tutor(8)',d.coach]
- ]
- const next=steps.find(x=>!x[3])||steps[0]
- studio.innerHTML=`<article class=lead><svg viewBox="0 0 250 190" aria-hidden=true><circle cx="161" cy="68" r="41" fill="#ffcc72"/><path fill="#82bd9d" d="M0 190L111 62L177 130L250 57V190"/><path fill="#43927f" d="M12 190L145 106L210 142L250 112V190"/><path fill="#236e61" d="M35 190Q119 148 250 170V190"/></svg><small>DAILY ENGLISH · ${level.value||'全級別'}</small><h2>${(state.day===new Date().toDateString()?state.done:0)>=(state.goal||10)?'今天的目標達成了':'今天從'+next[0]+'開始'}</h2><p>每日 30 分鐘，練聽也練說。</p><button onclick="${next[2]}">繼續練習 →</button></article>
- <div class=row><b>今日課表</b><select style="width:auto" class=push id=lv aria-label="課程單字程度">${level.innerHTML}</select></div><div class=tasks>${steps.map((x,i)=>task('0'+(i+1),...x)).join('')}</div>`
- $('#lv').value=level.value;$('#lv').onchange=e=>{level.value=state.level=e.target.value;save();home()}
-}
 function stats(){
  view('stats')
  let days=Array.from({length:7},(_,i)=>totalDay(i-6)),max=Math.max(1,...days),streak=0
  for(let i=totalDay(0)?0:-1;totalDay(i);i--)streak++
  const results=state.results||{},weak=Object.entries(results).filter(([k,v])=>v[1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1])
- studio.innerHTML=`<article><section><h2>學習中心</h2><p>連續 ${streak} 天　近七天 ${days.reduce((a,b)=>a+b)} 次練習</p>
+ studio.innerHTML=`<article><section><h2>學習中心</h2><div class=row><button class=on onclick="weeklyReport()">每週學習報告</button><button onclick="assess()">程度測驗</button></div><p>連續 ${streak} 天　近七天 ${days.reduce((a,b)=>a+b)} 次練習</p>
  <div class=bars>${days.map((x,i)=>'<div>'+x+'<i style="height:'+Math.max(3,80*x/max)+'px"></i>'+dayKey(i-6).split('-').pop()+'日</div>').join('')}</div>
  <h3>累計表現</h3>FSRS 已排程 ${Object.keys(cards).length} 字 · 到期 ${data.filter((_,i)=>due(i)).length} 字<br>單字測驗　${state.ok} / ${state.total}
  ${weak.map(([k,v])=>'<br>'+labels[k]+'　'+v[0]+' / '+v[1]+'（'+Math.round(v[0]*100/v[1])+'%）').join('')}
@@ -59,9 +42,9 @@ function stats(){
  <div class=tasks>${weak.length?task('↗','加強'+labels[weak[0][0]],'目前正確率最低的項目',({spell:'drill(0)',dict:'drill(1)',read:'reading(0)'})[weak[0][0]]):''}${task('☆','錯題重練',state.wrong.length+' 個單字','words(3)')}</div>
  <h3>今日練習</h3>${Object.entries(historyDays[dayKey()]||{}).map(([k,v])=>labels[k]+' × '+v).join('　')||'今天還沒開始'}<p>累計 ${Math.floor(Object.values(historyDays).filter(x=>Object.keys(x).length).length/7)} 枚七日學習徽章</p></section></article>`
 }
-function score(k,right){const r=((state.results??={})[k]??=[0,0]);r[1]++;if(right)r[0]++;credit(k)}
+function score(k,right){tally(k,right);const r=((state.results??={})[k]??=[0,0]);r[1]++;if(right)r[0]++;credit(k)}
 function normalize(v){return v.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
-function drill(type,i=pick()){
+function drill(type,i=pick(),courseDay=0){
  view('practice','home')
  const k=['spell','dict','shadow'][type],x=data[i],target=x[type?6:0],accent=type?'ex':'us'
  studio.dataset.word=x[0];studio.innerHTML=`<article><section><span class=chip>${x[1]} · ${labels[k]}</span><h2>${['聽單字，拼出英文','聽錄音，寫下整句','跟著原音唸一次'][type]}</h2>
@@ -78,9 +61,10 @@ function drill(type,i=pick()){
  const right=ans===normalize(target)
  e.target.disabled=input.disabled=true
  if(!right&&!state.wrong.includes(i))state.wrong.push(i)
+ if(courseDay)complete(courseDay,"dict")
  score(k,right)
  let tokens=ans.split(' ')
- $('#feedback').innerHTML='<div class=answer><b>'+(right?'答對了！':'已加入錯題，請核對標示處')+'</b><p class=en>'+target.split(/\s+/).map((w,j)=>right||normalize(w)===tokens[j]?w:'<mark>'+w+'</mark>').join(' ')+'</p>'+x[type?7:4]+'</div><button onclick="drill(2,'+i+')">用這句跟讀</button>'
+ $('#feedback').innerHTML='<div class=answer><b>'+(right?'答對了！':'已加入錯題，請核對標示處')+'</b><p class=en>'+target.split(/\s+/).map((w,j)=>right||normalize(w)===tokens[j]?w:'<mark>'+w+'</mark>').join(' ')+'</p>'+x[type?7:4]+'</div><button onclick="drill(2,'+i+')">用這句跟讀</button>'+(courseDay?' <button class=on onclick="oralDay('+courseDay+')">口說任務 →</button>':'')
  }
 }
 function recording(onDone){
@@ -161,7 +145,7 @@ function reading(n){
 }
 const styles=['英中雙語','全英文','初學慢速','商務英文']
 const coachGuide="你是「字嶼」英文家教，協助繁體中文使用者把英語用在日常生活和硬體工程工作。依使用者選定的程度、主題與模式上課，未指定時以 B1 英中雙語進行。全英文模式不用中文。初學模式用短句，一次一個概念。商務模式注意語氣與技術用語。\n每輪只問一題，等待學員作答。若已有回答，先保留原意給自然英文改寫，指出一個值得練習的地方，再用英文追問。正確的句子不要硬改，區分文法錯誤和風格選擇。不要替學員編造測量數值、根因或交付承諾。\n單字課提供詞義、常用搭配、生活與工程例句，邀請學員造句。聽說練習扮演同事或客戶，必要時示範一句並請學員跟讀。只有文字時不評斷實際發音。閱讀課先給短文與一題理解題，等回答後才公布答案。測驗每次一字，不提前透露答案。\n工程課可模擬 PCB 佈局、電路審查、除錯、失效分析、會議、技術信件及進度報告。著重英文溝通。使用虛構資料，不要求公司機密。課程結束時整理三個可複習的詞組、一個易錯點與下一次練習。不可宣稱自動讀取或更新字嶼紀錄。\n"
-function tutor(n=state.topic??8,i=state.pos||0){
+function tutor(n=state.topic??8,i=state.pos||0,lessonDay=0){
  view('ai')
  if(n>=0)state.topic=n
  save()
@@ -197,11 +181,17 @@ function tutor(n=state.topic??8,i=state.pos||0){
  <details><summary>情境跟讀與錄音</summary><div id=rec></div></details>
  <div class=row>${kind==='eng'?'<button onclick="reading('+n+')">同主題閱讀</button>':''}<button class=push onclick="tutor(${(n+1)%lessons.length})">下一個情境 →</button></div></section></article>`
  const draft=$('#draft'),notice=$('#notice')
- $('#scenario').value=n;$('#scenario').onchange=e=>tutor(+e.target.value,i)
+ if(lessonDay){
+ const x=scene(lessonDay)
+ $('#scenario').add(new Option('每日家教 · '+x.title,'-2'))
+ $('#promptAudio').parentElement.innerHTML='<b>'+x.title+'</b><p>'+x.passage+'</p>'+x.role
+ $('#compare').hidden=true
+ }
+ $('#scenario').value=lessonDay?-2:n;$('#scenario').onchange=e=>tutor(+e.target.value,i)
  $('#tone').selectedIndex=state.tone||0
- $('#tone').onchange=e=>{state.tone=e.target.selectedIndex;save();$('#translation').hidden=state.tone===1}
- $('#translation').hidden=state.tone===1
- $('#promptAudio').onclick=e=>coachAudio(e.currentTarget,n,1,i)
+ $('#tone').onchange=e=>{state.tone=e.target.selectedIndex;save();if(!lessonDay)$('#translation').hidden=state.tone===1}
+ if(!lessonDay)$('#translation').hidden=state.tone===1
+ if(!lessonDay)$('#promptAudio').onclick=e=>coachAudio(e.currentTarget,n,1,i)
  const mark=()=>{const v=draft.value.trim();if(v&&last!==v){credit(kind);last=v}}
  $('#compare').onclick=()=>{
  const box=$('#modelAnswer');if(box.contains(active))stopAudio();box.hidden=false;mark()
@@ -222,12 +212,17 @@ function tutor(n=state.topic??8,i=state.pos||0){
  }
  const guide=$('#guide'),lesson=$('#lessonText'),exercise=$('#exercise'),mine=$('#mine'),direct=$('#direct'),binding=$('#binding')
  guide.value=coachGuide
- exercise.selectedIndex=n<0?4:0
+ exercise.selectedIndex=lessonDay?1:n<0?4:0
  function refresh(){
  const words=state.studied?.day===dayKey()?state.studied.words.slice(-12):[]
  const item=data[i][0]
  const tasks=['先批改我的回答再追問。如果我還沒回答，請先問我題目。','扮演情境中的客戶或同事，跟我輪流練習英文口說。','解釋題目中的關鍵文法，舉兩個例句後出一題練習。','依主題寫一段英文短文並問我一題，等我回答再講解。','教我 '+item+' 的詞義與搭配，給一個工程例句，請我造句。','用以下單字輪流考我，每次一題，不先給答案。'+(words.length?words.join(', '):item+'（今天還沒有練習紀錄，先用目前單字）')]
- lesson.value=['你是我的字嶼英文家教。每輪只問一題，等我作答。保留原意，提供自然英文改寫並解釋一項重點。', '程度 '+(level.value||'B1')+'，教學模式 '+styles[state.tone||0]+'。'+['使用繁體中文解說。','Respond only in English.','用簡短句子並放慢語速。','使用專業、禮貌的職場英文。'][state.tone||0],exercise.selectedIndex<4?l[0]+'｜'+l[1]:'',tasks[exercise.selectedIndex],draft.value.trim()?'我的回答或提問：'+draft.value.trim():''].filter(Boolean).join('\n')
+ let context=''
+ if(lessonDay){
+ const x=scene(lessonDay),[ids,,,g]=pack(lessonDay),w=weakest()
+ context=[x.passage,x.role,'本課單字 '+ids.map(j=>data[j][0]).join(', ')+'。文法 '+concepts[g][0]+'。',w?'請加強'+labels[w]+'。':''].join(' ')
+ }
+ lesson.value=['你是我的字嶼英文家教。每輪只問一題，等我作答。保留原意，提供自然英文改寫並解釋一項重點。', '程度 '+(lessonDay?bands[planDay(lessonDay).b]:(level.value||'B1'))+'，教學模式 '+styles[state.tone||0]+'。'+['使用繁體中文解說。','Respond only in English.','用簡短句子並放慢語速。','使用專業、禮貌的職場英文。'][state.tone||0],context|| (exercise.selectedIndex<4?l[0]+'｜'+l[1]:''),tasks[exercise.selectedIndex],draft.value.trim()?'我的回答或提問：'+draft.value.trim():''].filter(Boolean).join('\n')
  }
  draft.oninput=exercise.onchange=refresh
  $('#tone').addEventListener('change',refresh)
@@ -284,6 +279,7 @@ function tutor(n=state.topic??8,i=state.pos||0){
  mine.onclick=()=>{const u=validated(state.gpt);if(u)copy(lesson,notice,u)}
 }
 
+year=initYear()
 filter()
 function openCoach(){if(/^#coach=[0-9a-f]{32}$/i.test(location.hash))tutor();else home()}
 openCoach()

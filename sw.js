@@ -1,6 +1,6 @@
-const key='island-english-v2',media='island-english-media-v1'
-self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(['./index.html','./manifest.webmanifest','./180.png','./192.png','./512.png'].map(x=>new Request(x,{cache:'reload'})))).then(()=>self.skipWaiting()))
-self.onactivate=e=>e.waitUntil(caches.delete('island-english-v1').then(()=>self.clients.claim()))
+const key='island-english-v3',media='island-english-media-v1'
+self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(['./index.html','./manifest.webmanifest','./fsrs.js','./180.png','./192.png','./512.png'].map(x=>new Request(x,{cache:'reload'})))).then(()=>self.skipWaiting()))
+self.onactivate=e=>e.waitUntil(caches.delete('island-english-v2').then(()=>self.clients.claim()))
 async function asset(r){
  const c=await caches.open(media),hit=await c.match(r)
  if(hit)return hit

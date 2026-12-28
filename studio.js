@@ -125,13 +125,37 @@ const lessons=[
 ['日常英文','What would you recommend doing in your city on a rainy day?','下雨天，你推薦在自己的城市做什麼？','I recommend visiting the art museum because it has a wonderful café.','recommend + V-ing · 推薦做某事'],
 ['面試練習','Tell me about a time you solved a difficult problem with a teammate.','分享一次和同事共同解決困難的經驗。','A teammate and I compared our test logs and found a timing mismatch. We fixed it before release.','過去式描述經歷，依序說明問題、行動與結果']
 ]
-function speakText(b,text){say(0,'en-US',b,false,text,state.tone===2)}
+function coachAudio(b,n,part,i){
+ if(active===b){stopAudio();return}
+ studio.querySelector('audio')?.pause()
+ if(n<0&&part===3)return listen('ex',b,i)
+ const token=startAudio(b),a=player=new Audio(),slow=state.tone===2
+ let word=false
+ function fallback(){
+ if(token!==serial)return
+ say(0,'en-US',b,true,n<0?'Make a sentence with '+data[i][0]:lessons[n][part],slow)
+ }
+ function play(src){
+ a.src=src;a.playbackRate=slow?.78:1
+ clearTimeout(timer);timer=setTimeout(fallback,10000)
+ try{a.play()?.catch(fallback)}catch{fallback()}
+ }
+ a.crossOrigin='anonymous'
+ a.onplaying=()=>{if(token===serial){clearTimeout(timer);report(b,(slow?'慢速':'語音')+'播放中 · 再點停止')}}
+ a.onerror=fallback
+ a.onended=()=>{
+ if(token!==serial)return
+ if(n<0&&!word){word=true;play(base+'audio/us/'+encodeURIComponent(data[i][9])+'.mp3')}
+ else stopAudio()
+ }
+ play('./voice/'+(n<0?'word':n+'-'+part)+'.mp3')
+}
 function reading(n){
  view('read','home')
  const l=lessons[n],order=[0,1,2],a=Math.floor(Math.random()*3)
  ;[order[a],order[0]]=[order[0],order[a]]
  studio.innerHTML=`<article><section><span class=chip>技術閱讀 · ${l[0]}</span><p class=en>${l[5]}</p><div><button id=readout>▶ 聽短文</button><output></output></div><h3>${l[6]}</h3><div class=tasks>${order.map(j=>'<button>'+l[j+7]+'</button>').join('')}</div><p role=status id=why></p><div class=row><button onclick="tutor(${n})">練習對話</button><button onclick="reading(${(n+1)%8})">下一篇 →</button></div></section></article>`
- $('#readout').onclick=e=>speakText(e.target,l[5])
+ $('#readout').onclick=e=>coachAudio(e.currentTarget,n,5)
  const opts=studio.querySelectorAll('.tasks button')
  opts.forEach((b,j)=>b.onclick=()=>{opts.forEach(el=>el.disabled=true);opts[a].className='good';if(a!==j)b.className='bad';score('read',a===j);$('#why').textContent=(a===j?'答對了！':'再讀一次，正確答案是 ')+l[7]})
 }
@@ -177,12 +201,12 @@ function tutor(n=state.topic??8,i=state.pos||0){
  $('#tone').selectedIndex=state.tone||0
  $('#tone').onchange=e=>{state.tone=e.target.selectedIndex;save();$('#translation').hidden=state.tone===1}
  $('#translation').hidden=state.tone===1
- $('#promptAudio').onclick=e=>speakText(e.target,l[1])
+ $('#promptAudio').onclick=e=>coachAudio(e.currentTarget,n,1,i)
  const mark=()=>{const v=draft.value.trim();if(v&&last!==v){credit(kind);last=v}}
  $('#compare').onclick=()=>{
- const box=$('#modelAnswer');box.hidden=false;mark()
+ const box=$('#modelAnswer');if(box.contains(active))stopAudio();box.hidden=false;mark()
  box.innerHTML='<b>參考回答 · 非 AI 批改</b><p class=en>'+l[3]+'</p>'+l[4]+'<br><button>▶ 聽示範</button><output></output>'
- box.querySelector('button').onclick=e=>speakText(e.target,l[3])
+ box.querySelector('button').onclick=e=>coachAudio(e.currentTarget,n,3,i)
  }
  recording(()=>credit('shadow'))
  const clean=release;release=()=>{recognizer?.abort();clean()}

@@ -1,6 +1,6 @@
-const key='island-english-v7',media='island-english-media-v1'
-self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(['./index.html','./manifest.webmanifest','./fsrs.js','./studio.css','./studio.js','./180.png','./192.png','./512.png'].map(x=>new Request(x,{cache:'reload'})))).then(()=>self.skipWaiting()))
-self.onactivate=e=>e.waitUntil(caches.delete('island-english-v6').then(()=>self.clients.claim()))
+const key='island-english-v8',media='island-english-media-v1'
+self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(['./index.html','./manifest.webmanifest','./fsrs.js','./studio.css','./studio.js','./180.png','./192.png','./512.png',...["./voice/0-1.mp3", "./voice/0-3.mp3", "./voice/0-5.mp3", "./voice/1-1.mp3", "./voice/1-3.mp3", "./voice/1-5.mp3", "./voice/2-1.mp3", "./voice/2-3.mp3", "./voice/2-5.mp3", "./voice/3-1.mp3", "./voice/3-3.mp3", "./voice/3-5.mp3", "./voice/4-1.mp3", "./voice/4-3.mp3", "./voice/4-5.mp3", "./voice/5-1.mp3", "./voice/5-3.mp3", "./voice/5-5.mp3", "./voice/6-1.mp3", "./voice/6-3.mp3", "./voice/6-5.mp3", "./voice/7-1.mp3", "./voice/7-3.mp3", "./voice/7-5.mp3", "./voice/8-1.mp3", "./voice/8-3.mp3", "./voice/9-1.mp3", "./voice/9-3.mp3", "./voice/word.mp3"]].map(x=>new Request(x,{cache:'reload'})))).then(()=>self.skipWaiting()))
+self.onactivate=e=>e.waitUntil(caches.delete('island-english-v7').then(()=>self.clients.claim()))
 async function asset(r){
  const c=await caches.open(media),hit=await c.match(r)
  if(hit)return hit
@@ -13,7 +13,8 @@ async function asset(r){
  return response
 }
 async function audioResponse(request){
- const full=await asset(new Request(request.url,{credentials:'omit',referrerPolicy:'no-referrer'}))
+ const local=request.url.startsWith(self.registration.scope+'voice/')
+ const full=local?await caches.open(key).then(c=>c.match(request.url)).then(r=>r||fetch(request.url)):await asset(new Request(request.url,{credentials:'omit',referrerPolicy:'no-referrer'}))
  if(!full.ok)return full
  const buf=await full.arrayBuffer(),n=buf.byteLength
  const range=/^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range')||'')
@@ -29,6 +30,7 @@ async function audioResponse(request){
 self.onfetch=e=>{
 const r=e.request
 if(r.method!=='GET')return
-if(r.url.startsWith('https://raw.githubusercontent.com/designfuchen/word-atlas/707b475535483e45dacb65643fb7a13e445ac693/public/atlas/'))e.respondWith(r.url.endsWith('.mp3')?audioResponse(r):asset(r))
+if(r.url.startsWith(self.registration.scope+'voice/'))e.respondWith(audioResponse(r))
+else if(r.url.startsWith('https://raw.githubusercontent.com/designfuchen/word-atlas/707b475535483e45dacb65643fb7a13e445ac693/public/atlas/'))e.respondWith(r.url.endsWith('.mp3')?audioResponse(r):asset(r))
 else if(r.url.startsWith(self.registration.scope))e.respondWith(caches.open(key).then(c=>c.match(r.mode==='navigate'?'./index.html':r)).then(hit=>hit||fetch(r)))
 }
